@@ -29,6 +29,17 @@ const CRYPTO_FETCH_TIMEOUT_MS = 10_000;
 const CRYPTO_CHUNK_SIZE = 100;
 const YF_BASE = "https://query1.finance.yahoo.com";
 const GOLD_API_BASE = "https://api.gold-api.com";
+const METAL_FETCH_TIMEOUT_MS = 8_000;
+// Gold API drops the TLS close_notify, which Deno/rustls treats as a hard error.
+// Yahoo futures are the fallback. Precious metals are USD per troy ounce.
+// Copper (HG) is USD per pound on both Gold API and Yahoo HG=F, so it is stored as-is.
+const YAHOO_METAL: Record<string, string> = {
+  XAU: "GC=F",
+  XAG: "SI=F",
+  XPT: "PL=F",
+  XPD: "PA=F",
+  HG: "HG=F"
+};
 const FX_BASE = "https://api.exchangerate-api.com/v4/latest";
 // CORS headers for browser preflight and responses
 const corsHeaders = {
@@ -220,17 +231,58 @@ async function fetchStockQuote(symbol) {
     currency
   };
 }
-async function fetchMetalPrice(symbol) {
+async function fetchGoldApiPrice(symbol) {
   const url = `${GOLD_API_BASE}/price/${encodeURIComponent(symbol)}`;
-  const res = await fetch(url);
-  if (!res.ok) return null;
-  const data = await res.json();
-  const price = typeof data?.price === "number" ? data.price : 0;
-  if (!price) return null;
-  return {
-    pricePerOz: price,
-    currency: "USD"
-  };
+  // Retry only network/TLS failures. gold-api.com often closes without close_notify,
+  // which Deno's rustls reports as UnexpectedEof before any body is delivered.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(METAL_FETCH_TIMEOUT_MS)
+      });
+      if (!res.ok) {
+        console.error(`[METAL] gold-api HTTP ${res.status} for ${symbol}`);
+        return null;
+      }
+      const data = await res.json();
+      const price = typeof data?.price === "number" ? data.price : 0;
+      if (!price || !Number.isFinite(price)) return null;
+      return {
+        pricePerOz: price,
+        currency: "USD",
+        source: "gold-api"
+      };
+    } catch (err) {
+      console.error(`[METAL] gold-api ${symbol} attempt ${attempt}:`, err?.message || err);
+    }
+  }
+  return null;
+}
+async function fetchYahooMetalPrice(symbol) {
+  const yahooSymbol = YAHOO_METAL[String(symbol || "").toUpperCase()];
+  if (!yahooSymbol) return null;
+  try {
+    const quote = await fetchStockQuote(yahooSymbol);
+    if (!quote?.price || !Number.isFinite(quote.price)) return null;
+    return {
+      pricePerOz: quote.price,
+      currency: "USD",
+      source: "yahoo"
+    };
+  } catch (err) {
+    console.error(`[METAL] yahoo ${symbol}:`, err?.message || err);
+    return null;
+  }
+}
+async function fetchMetalPrice(symbol) {
+  const fromGoldApi = await fetchGoldApiPrice(symbol);
+  if (fromGoldApi) return fromGoldApi;
+  const fromYahoo = await fetchYahooMetalPrice(symbol);
+  if (fromYahoo) {
+    console.warn(`[METAL] ${symbol} served from Yahoo fallback`);
+    return fromYahoo;
+  }
+  return null;
 }
 async function fetchForexPairs(pairs) {
   if (pairs.length === 0) return {};
@@ -525,25 +577,35 @@ serve(async (req)=>{
         }));
       })());
     }
-    // Metals (per symbol) - run requests concurrently
+    // Metals (per symbol). Isolated so a TLS failure never rejects the other asset classes.
+    // A miss keeps the last cached price, which the response below still returns.
     if (staleMetals.length > 0) {
-      fetchTasks.push(Promise.all(staleMetals.map(async (m)=>{
-        const metal = await fetchMetalPrice(m);
-        if (metal) {
-          await upsertCache(makeKey("metal", m), {
-            pricePerOz: metal.pricePerOz,
-            currency: metal.currency,
-            source: "gold-api"
-          });
-          await upsertMinuteHistory({
-            asset_type: "commodity",
-            symbol: m,
-            price: metal.pricePerOz,
-            currency: metal.currency,
-            source: "gold-api"
-          });
-        }
-      })));
+      fetchTasks.push((async ()=>{
+        await Promise.all(staleMetals.map(async (m)=>{
+          try {
+            const metal = await fetchMetalPrice(m);
+            if (!metal) {
+              warnings.push(`metal: ${m} unavailable, using cache`);
+              return;
+            }
+            await upsertCache(makeKey("metal", m), {
+              pricePerOz: metal.pricePerOz,
+              currency: metal.currency,
+              source: metal.source
+            });
+            await upsertMinuteHistory({
+              asset_type: "commodity",
+              symbol: m,
+              price: metal.pricePerOz,
+              currency: metal.currency,
+              source: metal.source
+            });
+          } catch (err) {
+            console.error(`[METAL] ${m} update failed:`, err?.message || err);
+            warnings.push(`metal: ${m} update failed`);
+          }
+        }));
+      })());
     }
     // Forex (single base-sheet, then upserts) - run upserts concurrently
     if (staleForex.length > 0) {
