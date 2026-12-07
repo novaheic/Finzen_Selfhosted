@@ -14,7 +14,7 @@ Finzen helps users take complete control of their financial life by combining:
 
 ## Status
 
-This repository starts from the Finzen application source. The packaged self-hosted installer, backup automation, and hosted-history import are still in development. Use a separate development database with sample data while evaluating it.
+This repository starts from the Finzen application source. The packaged self-hosted installer, backup automation, and hosted-history import are still in development. Use a separate development database with sample data while evaluating it. See the [self-hosting plan](docs/self-hosting-plan.md) for milestones and test results.
 
 ## 📱 Platform Strategy
 
