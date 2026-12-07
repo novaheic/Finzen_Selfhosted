@@ -2,7 +2,7 @@
 
 ## Goal and scope
 
-Run Finzen on a Raspberry Pi 4 with 4 GB of RAM. Use an SSD for the OS, application, and database, a separate USB stick for nightly encrypted backups, and optional encrypted copies to Google Drive. Start on the home network. Add private remote browser access at `home.finzen.org` after the local installation and restore work.
+Run Finzen on a Raspberry Pi 4 with 4 GB of RAM. Use a 32 GB microSD card for the OS, application, and database during the initial trial, a separate 16 GB USB stick for nightly encrypted backups, and optional encrypted copies to Google Drive. Start on the home network. Add private remote browser access at `home.finzen.org` after the local installation and restore work.
 
 Keep the current feeds for stocks, ETFs, crypto, and commodities, along with currency conversion used by the app. Track gaps and recover the data the providers can supply. Keep the existing hosted price retention policy once its scheduled jobs and settings have been verified with read-only access. Use public symbols and dummy accounts for development. The hosted instance stays online while development and recovery tests run. The owner's data export, user ID, and encryption secret stay private.
 
@@ -32,7 +32,7 @@ The repository's [schema snapshot](../supabase/migrations/20250117000000_complet
 
 ### Pi setup and acceptance
 
-Use Raspberry Pi OS Lite 64-bit, Ethernet, and the SSD as the boot and data drive. Stage the USB backup separately and mount it by a stable device identifier. Leave optional Supabase services out only after verifying their dependencies against Finzen's use of Auth, PostgreSQL, PostgREST, Realtime, and Edge Functions. Use an isolated test instance for all initial setup and make sure its environment variables point to that instance.
+Use Raspberry Pi OS Lite 64-bit and Ethernet. The Pi boots from an ext4 root partition on the microSD card. The separate USB stick is visible with a FAT filesystem and is currently unmounted. Confirm its available capacity before using it, then mount it by a stable device identifier. Supabase lists a 40 GB SSD minimum for the full stack, so treat this smaller microSD configuration as a constrained trial with dummy data. Measure the actual image, database, log, and temporary backup footprint. Set log rotation and monitor free space. A low-space result or unreliable storage is a reason to revisit the drive before the private import. [Supabase requirements](https://supabase.com/docs/guides/self-hosting/docker) Leave optional Supabase services out only after verifying their dependencies against Finzen's use of Auth, PostgreSQL, PostgREST, Realtime, and Edge Functions. Use an isolated test instance for all initial setup and make sure its environment variables point to that instance.
 
 Before deploying, run these read-only commands on the Pi to confirm the hardware and storage layout. Raspberry Pi OS may reserve some RAM, so `free -h` can report less than 4 GB of usable memory. `aarch64` is the Linux name for ARM64.
 
@@ -41,6 +41,7 @@ uname -m
 free -h
 lsblk -o NAME,SIZE,TRAN,FSTYPE,MOUNTPOINTS
 findmnt -no SOURCE /
+df -h /
 ```
 
 After the stack runs, repeat the checks during collection and backup, sample container memory with `docker stats --no-stream`, and check for out-of-memory events, container restarts, and sustained swap use. Complete an intentional reboot and a week of dummy-data use before the private import. If the full candidate stack is too heavy, reduce unused services with measured changes before considering another host.
@@ -51,7 +52,7 @@ Use representative public instruments first. Verify calendar-aware stock and ETF
 
 ### Backup and migration acceptance
 
-Use a database-consistent nightly backup with rotation. Check the USB mount before publishing a backup to it, and track the age of the last successful copy per destination. Encrypt off-site copies locally before uploading. Keep the recovery password and the configuration and secrets needed for a restore in a private location. Test recovery using the USB copy and, if enabled, the Drive copy. A disk failure can still cost changes made after the last good nightly backup. Provider history can recover some price data. It cannot recover transactions.
+Use a database-consistent nightly backup with rotation. Check the USB mount before publishing a backup to it, and track the age of the last successful copy per destination. Test the compressed backup size and fit retention to available USB space while keeping the last verified backup. Verify the USB filesystem can hold each backup file. If it is FAT32, any individual file must be smaller than 4 GiB. Encrypt off-site copies locally before uploading. Keep the recovery password and the configuration and secrets needed for a restore in a private location. Test recovery using the USB copy and, if enabled, the Drive copy. A disk failure can still cost changes made after the last good nightly backup. Provider history can recover some price data. It cannot recover transactions.
 
 To restore the owner's existing encrypted records, preserve the original Supabase user ID and `ENCRYPTION_MASTER_SECRET` securely. Verify the hosted retention and cron settings using read-only access before adapting local schedules. Keep hosted jobs and local test jobs isolated.
 
