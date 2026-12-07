@@ -1,3 +1,4 @@
+import { supabaseAnonKey, supabaseUrl } from '@/supabase/config'
 import { supabaseRequest } from '@/supabase/request'
 
 export async function deleteUserAccount(): Promise<{ error: string | null }> {
@@ -14,13 +15,13 @@ export async function deleteUserAccount(): Promise<{ error: string | null }> {
     }
 
     // Use direct fetch to ensure Authorization header is sent properly
-    const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/delete-user`
+    const functionUrl = `${supabaseUrl}/functions/v1/delete-user`
     const response = await fetch(functionUrl, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
-        'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY
+        'apikey': supabaseAnonKey
       }
     })
 
@@ -49,13 +50,13 @@ export async function resetUserData(): Promise<{ error: string | null }> {
     }
 
     // Use direct fetch to ensure Authorization header is sent properly
-    const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/reset-user-data`
+    const functionUrl = `${supabaseUrl}/functions/v1/reset-user-data`
     const response = await fetch(functionUrl, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
-        'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY
+        'apikey': supabaseAnonKey
       }
     })
 

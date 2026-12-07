@@ -1,6 +1,6 @@
 # Pi backend trial
 
-This trial runs the database, sign-in service, and REST API as separate Docker containers. The services can reach each other on a private Docker network. No ports are published on the Pi. The Finzen website, Realtime, and Edge Functions come in the next development steps. This setup handles test data only.
+This trial runs the database, sign-in service, and REST API as separate Docker containers. The services can reach each other on a private Docker network. The backend services publish no host ports. The optional browser trial below adds the Finzen website and selected Edge Functions through a local SSH tunnel. This setup handles test data only.
 
 ## Start the trial
 
@@ -35,7 +35,36 @@ This applies the Finzen application schema in one transaction. It starts with th
 ## Pause the trial
 
 ```sh
-sudo docker compose stop
+sudo docker compose --profile browser stop
 ```
 
 This keeps the generated credentials, cached images, and test volumes for the next run. See the [self-hosting plan](../../docs/self-hosting-plan.md) for what follows this check.
+
+## Open the browser trial
+
+Initialize and verify the trial database as described above. Then, on the Pi, run the commands below. Running `setup.py` again adds the browser trial keys while preserving the database password and JWT secret already in `.env`.
+
+```sh
+python3 setup.py
+sudo docker compose --profile browser up -d --build --wait --wait-timeout 180
+sudo python3 create-trial-user.py
+```
+
+The first build downloads images and installs the frontend dependencies. The last command asks for a password for `trial@example.com` without echoing it. Use a disposable password and dummy financial data.
+
+From the computer where you want to open Finzen, start an SSH tunnel to the Pi. Keep that terminal open.
+
+```sh
+ssh -N -L 3000:127.0.0.1:3000 your-user@finzen-pi.local
+```
+
+Replace `your-user` and, if necessary, the hostname. Open [http://localhost:3000](http://localhost:3000) in that computer's browser and sign in with `trial@example.com`. Localhost lets the browser use the Web Crypto API that Finzen needs to encrypt account and transaction fields. The Pi binds the browser port to its loopback interface, so you won't find the website by opening the Pi's LAN IP directly.
+
+Try creating an on-budget account and adding a dummy transaction. Reload the page and check that both records are readable. The trial uses password sign-in, the core REST routes, and the encryption and live-price functions. Realtime, scheduled collection, account-management actions, backups, and access through `home.finzen.org` are still separate milestones.
+
+If the page or a service fails, check logs on the Pi. Keep `.env`, passwords, and access tokens out of anything you share.
+
+```sh
+sudo docker compose --profile browser ps
+sudo docker compose --profile browser logs --tail 35 web functions
+```

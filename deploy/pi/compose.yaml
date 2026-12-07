@@ -77,6 +77,46 @@ services:
       timeout: 3s
       retries: 15
 
+  functions:
+    <<: *service
+    image: supabase/edge-runtime:v1.79.2
+    profiles: [browser]
+    command: [start, --main-service, /home/deno/main]
+    environment:
+      SUPABASE_URL: http://web:8080
+      SUPABASE_ANON_KEY: ${ANON_KEY:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:-}
+      ENCRYPTION_MASTER_SECRET: ${ENCRYPTION_MASTER_SECRET:-}
+      ALLOWED_ORIGIN: ${PUBLIC_URL}
+    volumes:
+      - ./edge:/home/deno/main:ro
+      - ../../supabase/functions:/home/deno/functions:ro
+      - deno-cache:/root/.cache/deno
+
+  web:
+    <<: *service
+    profiles: [browser]
+    build:
+      context: ../..
+      dockerfile: deploy/pi/Dockerfile
+      args:
+        VITE_SUPABASE_ANON_KEY: ${ANON_KEY:-}
+    depends_on:
+      auth:
+        condition: service_healthy
+      rest:
+        condition: service_healthy
+      functions:
+        condition: service_started
+    ports:
+      - "127.0.0.1:3000:8080"
+    healthcheck:
+      test: [CMD, wget, -Y, "off", -q, -O, /dev/null, http://127.0.0.1:8080/healthz]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
 volumes:
   db-data:
   db-config:
+  deno-cache:
