@@ -58,6 +58,10 @@ Use a database-consistent nightly backup with rotation. Check the USB mount befo
 
 To restore the owner's existing encrypted records, preserve the original Supabase user ID and `ENCRYPTION_MASTER_SECRET` securely. Verify the hosted retention and cron settings using read-only access before adapting local schedules. Keep hosted jobs and local test jobs isolated.
 
+## Current implementation
+
+The [Pi backend trial](../deploy/pi/README.md) provides the pinned Postgres, Auth, and REST containers with local credentials and no published ports. The first on-device acceptance check is to start those services and run the test write, Auth health check, and REST readiness check. Record available memory, swap, and disk space after the checks. The application schema, browser entry point, Realtime, and Edge Functions remain part of the full-install milestone.
+
 ## Evidence from initial probes
 
 ### Provider replay probe, 2026-12-07
