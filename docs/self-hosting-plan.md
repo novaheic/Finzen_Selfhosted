@@ -60,7 +60,7 @@ To restore the owner's existing encrypted records, preserve the original Supabas
 
 ## Current implementation
 
-The [Pi backend trial](../deploy/pi/README.md) provides the pinned Postgres, Auth, and REST containers with local credentials and no published ports. The first on-device acceptance check is to start those services and run the test write, Auth health check, and REST readiness check. Record available memory, swap, and disk space after the checks. The application schema, browser entry point, Realtime, and Edge Functions remain part of the full-install milestone.
+The [Pi backend trial](../deploy/pi/README.md) provides the pinned Postgres, Auth, and REST containers with local credentials and no published ports. The three services started on the 4 GB ARM64 Pi. A test write and rollback, Auth health check, and REST readiness check passed. The host reported 3.3 GiB available memory, no swap in use, and 21 GiB free on the microSD root filesystem. The bootstrap applies the application schema atomically in dependency order. A PostgreSQL 17 development fixture passed the bootstrap, repeat-run, test writes, and user isolation checks with the Supabase-only extension declarations omitted from the fixture. The pinned Supabase Postgres image still needs this schema check on the Pi. The browser entry point, Realtime, and Edge Functions remain part of the full-install milestone.
 
 ## Evidence from initial probes
 
