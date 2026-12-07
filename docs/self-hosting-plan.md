@@ -44,7 +44,7 @@ findmnt -no SOURCE /
 df -h /
 ```
 
-The Pi preflight confirmed ARM64 on Debian 13, 3.5 GiB available memory at idle, and 24 GiB free on the root filesystem before Docker installation. Docker Engine 29.10.1 and Compose v5.8.1 installed successfully. The ARM64 `hello-world` container ran on the Pi. Supabase Postgres `17.6.1.136` pulled and started on the Pi in an isolated container. `pg_isready` reported that it was accepting connections. Database memory use and free space after the image pull are still pending, as are application measurements.
+The Pi preflight confirmed ARM64 on Debian 13, 3.5 GiB available memory at idle, and 24 GiB free on the root filesystem before Docker installation. Docker Engine 29.10.1 and Compose v5.8.1 installed successfully. The ARM64 `hello-world` container ran on the Pi. Supabase Postgres `17.6.1.136` pulled and started on the Pi in an isolated container. `pg_isready` reported that it was accepting connections. After the database image pull and startup, the microSD root filesystem had 22 GiB available. Docker reported `0B / 0B` for container memory, so use host-level available RAM and swap measurements as well as container metrics where supported. Full-stack resource measurements are still pending.
 
 After the stack runs, repeat the checks during collection and backup, sample container memory with `docker stats --no-stream`, and check for out-of-memory events, container restarts, and sustained swap use. Complete an intentional reboot and a week of dummy-data use before the private import. If the full candidate stack is too heavy, reduce unused services with measured changes before considering another host.
 
