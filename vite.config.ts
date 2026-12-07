@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => {
           manualChunks: {
             'vendor-vue': ['vue', 'vue-router', 'pinia'],
             'vendor-supabase': ['@supabase/supabase-js'],
-            'vendor-utils': ['date-fns', '@vueuse/core', 'zod'],
+            'vendor-utils': ['date-fns', '@vueuse/core'],
           },
         },
       },
