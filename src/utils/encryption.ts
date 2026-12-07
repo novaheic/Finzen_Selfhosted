@@ -1,3 +1,5 @@
+import { supabaseAnonKey, supabaseUrl } from '@/supabase/config'
+
 /**
  * Encryption Service for Finzen
  *
@@ -96,13 +98,13 @@ class EncryptionService {
       throw new Error('Not authenticated: cannot obtain encryption material')
     }
 
-    const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/encryption`
+    const url = `${supabaseUrl}/functions/v1/encryption`
     const res = await fetch(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string
+        apikey: supabaseAnonKey
       },
       body: JSON.stringify(body)
     })
