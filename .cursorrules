@@ -1,0 +1,279 @@
+# Finzen - Personal Finance Application
+
+## Project Overview
+Finzen is a comprehensive personal finance management application focused on financial clarity through beautiful visualization. Combining mindful budgeting with portfolio tracking for complete financial awareness.
+
+## Current Phase: MVP Development
+- **Priority**: Core functionality with zero operational costs
+- **Target**: Desktop web (responsive) + mobile transaction entry
+- **Timeline**: Feature-by-feature incremental development
+
+## Tech Stack
+- **Frontend**: Vue 3 + Composition API + TypeScript + Tailwind CSS
+- **Backend**: Supabase (PostgreSQL + Auth + Realtime)
+- **Deployment**: Vercel (static hosting)
+- **Build Tool**: Vite
+
+## Core Architecture Principles
+
+### Performance & UX
+- **Zero latency** data entry (especially transactions)
+- **Optimistic updates** with rollback on errors
+- **Real-time sync** across browser tabs
+- **Mobile-first transaction entry** (simplified UI on mobile)
+
+### Data Security
+- **Row Level Security** (RLS) in Supabase for complete data isolation
+- **TypeScript interfaces** for all data models
+- **Input validation** on both client and server
+- **Secure authentication** with Supabase Auth
+
+### Code Organization
+```
+src/
+├── components/          # Reusable Vue components
+├── views/              # Page-level components (Dashboard, Budget, etc.)
+├── composables/        # Vue composition functions for business logic
+├── types/              # TypeScript definitions
+├── stores/             # Pinia state management
+├── utils/              # Helper functions
+└── supabase/           # Database queries and client setup
+```
+
+## Data Models & Relationships
+
+### Core Entities
+1. **Users** - Authentication and user settings
+2. **Accounts** - Financial accounts grouped by type
+3. **Transactions** - All financial movements
+4. **BudgetCategories** - User-defined spending categories
+5. **BudgetEntries** - Monthly budget allocations
+6. **Currencies** - Supported fiat currencies
+
+### Account Types Hierarchy
+```
+On-Budget (affects budget calculations - uses user's primary currency)
+├── Cash
+├── Checking
+└── Credit Cards
+
+Off-Budget (savings in main currency - uses user's primary currency)
+└── Savings accounts
+
+Investment Accounts (portfolio tracking)
+├── Stocks/ETFs - Individual stocks/ETFs (symbol + quantity)
+├── Crypto - Cryptocurrencies (crypto selection + quantity)
+├── Commodities - Physical assets (name + units + quantity)
+└── Forex - Foreign currencies (currency + amount)
+```
+
+### New Account Creation Flow
+```
+1. Account Name (text input)
+2. Account Category (3 buttons):
+   [On-Budget] [Off-Budget] [Investment]
+3. If Investment selected:
+   Asset Class: [Stocks/ETFs] [Crypto] [Commodities] [Forex]
+4. Asset-specific fields:
+   • Stocks: Symbol input (AAPL, TSLA) + quantity
+   • Crypto: Crypto dropdown (BTC, ETH) + quantity  
+   • Commodities: Commodity name + units + quantity
+   • Forex: Foreign currency dropdown (EUR, GBP) + amount
+5. Initial balance/quantity
+```
+
+### Transaction Types
+1. **Outflow** - Money leaving on-budget accounts
+2. **Inflow** - Money entering accounts
+3. **Transfer** - Movement between accounts
+4. **Investment** - Buy/sell with asset quantity tracking
+
+## UI/UX Guidelines
+
+### Navigation Structure
+```
+Sidebar (always visible):
+├── Dashboard (default)
+├── Budget
+├── Transactions
+├── Statistics
+└── Settings (bottom)
+```
+
+### Page-Specific Requirements
+
+#### Dashboard
+- Net worth chart (future)
+- Financial summary stats
+- Account list grouped by type with balances
+- Portfolio allocation bars
+
+#### Budget
+- Monthly budget table with categories
+- Collapsible category groups
+- Month navigation
+- Budget vs spent tracking
+- Prior month comparison
+
+#### Transactions
+- Sortable/filterable transaction table
+- Quick-add form at top
+- Inline editing capability
+- Star/bookmark functionality
+
+#### Statistics
+- Tabbed interface for different reports
+- Monthly summaries
+- Spending trends
+- Portfolio performance
+
+### Mobile Considerations
+- **Desktop/Tablet**: Full responsive application
+- **Mobile**: Redirect to simplified transaction entry form
+- **Future**: Native mobile companion app
+
+## Development Patterns
+
+### Vue 3 Composition API Style
+```typescript
+// Preferred pattern for components
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue'
+import type { Transaction } from '@/types'
+
+const transactions = ref<Transaction[]>([])
+const isLoading = ref(false)
+
+const totalAmount = computed(() => 
+  transactions.value.reduce((sum, t) => sum + t.amount, 0)
+)
+
+onMounted(async () => {
+  await loadTransactions()
+})
+</script>
+```
+
+### Supabase Integration
+```typescript
+// Use composables for data operations
+export const useTransactions = () => {
+  const { supabase, user } = useSupabase()
+  
+  const addTransaction = async (transaction: CreateTransaction) => {
+    // Optimistic update
+    // Supabase call with RLS
+    // Error handling with rollback
+  }
+}
+```
+
+### State Management (Pinia)
+- **Global state**: User profile, selected month, primary currency settings
+- **Local state**: Component-specific data and UI state
+- **Computed properties**: Derived data like totals, balances, percentages
+
+### Primary Currency System ✅ *Implemented*
+- **User Setting**: Primary currency selected in Settings (dropdown with all available currencies)
+- **Reactive Display**: All account balances and totals automatically update when primary currency changes
+- **Centralized Formatting**: Single `formatCurrency` function used across all components
+- **Account Creation**: On-Budget and Off-Budget accounts automatically use primary currency
+- **Investment Accounts**: Store native units/amounts, convert to primary currency for display
+- **Future**: Primary currency will be non-editable after account setup for data integrity
+
+## Currency & Precision Handling
+- **Fiat currencies**: 2 decimal places (USD: $1.23)
+- **Crypto**: Appropriate precision (BTC: 0.00012345)
+- **Stocks**: Appropriate precision (shares: 10.5, price: $157.23)
+- **Display**: Always show in user's selected primary currency when requested
+
+## Database Considerations
+
+### Supabase RLS Policies
+```sql
+-- Example RLS policy
+CREATE POLICY "Users can only see their own transactions" 
+  ON transactions FOR ALL 
+  USING (auth.uid() = user_id);
+```
+
+### Key Indexes
+- Transactions: user_id, date, account_id
+- Budget entries: user_id, month, category_id
+- Accounts: user_id, account_type
+
+## Performance Optimization Targets
+- **Page load**: < 1 second
+- **Transaction entry**: Instant feedback
+- **Data filtering**: < 100ms
+- **Monthly calculations**: < 200ms
+
+## Common Development Tasks
+
+### Adding New Features
+1. Define TypeScript interfaces in `types/`
+2. Create Supabase table with RLS policies
+3. Build composable for data operations
+4. Create Vue components
+5. Add to navigation/routing
+6. Write basic tests
+
+### Transaction Flow
+1. User enters transaction → Optimistic UI update
+2. Validate data → Show errors if invalid  
+3. Submit to Supabase → Success/error handling
+4. Update affected budgets/balances → Real-time sync
+
+### Budget Calculations
+1. Calculate spent amounts from transactions
+2. Compare against budgeted amounts
+3. Show remaining balances
+4. Update progress indicators
+
+## Security Checklist
+- [ ] All database queries use RLS
+- [ ] Input validation on all forms
+- [ ] No sensitive data in localStorage
+- [ ] Proper error handling without data leaks
+- [ ] HTTPS only in production
+
+## Testing Strategy
+- **Unit tests**: Utility functions and composables
+- **Component tests**: Vue components with user interactions
+- **Integration tests**: Database operations and auth flows
+- **E2E tests**: Critical user journeys (add transaction, create budget)
+
+## Deployment Notes
+- **Environment**: Vercel with environment variables
+- **Database**: Supabase hosted PostgreSQL
+- **Assets**: Optimized images and fonts
+- **Caching**: Static assets with appropriate headers
+
+Remember: We're building incrementally! Start simple and add complexity as needed. Always prioritize user experience and data security. 
+
+## Authentication Flow (Current State)
+- Supabase Auth is fully integrated (login, register, logout)
+- Login/register modal is shown when not authenticated
+- Sidebar and main layout are visible only when logged in
+- Logout button in Settings works and updates UI
+
+**User Experience:**
+- Users must log in or register to access any features.
+- The sidebar navigation and all main features are only available to authenticated users.
+- Logging out immediately hides the app and shows the login modal.
+
+## Completed Features ✅
+- Supabase `accounts` table and RLS policies
+- Account management (CRUD) with Pinia store and composables
+- Account creation modal with streamlined 3-category UX
+- Dashboard with account display grouped by type
+- Primary currency system with reactive formatting
+- Settings page with user profile and currency selection
+- Multi-currency conversion system for investments
+- Real-time currency conversion with API fallbacks
+- Price refresh system for stocks, crypto, and forex accounts
+
+## Immediate Next Steps
+- Transaction entry and management system
+- Budget categories and monthly budget allocation
+- Statistics and reporting features 

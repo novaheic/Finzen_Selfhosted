@@ -1,0 +1,45 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  quality-and-security:
+    name: Code Quality & Security
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Setup Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+
+      # Install dependencies
+      - name: Install dependencies
+        run: npm ci
+
+      # Type checking
+      - name: Type check
+        run: npm run type-check
+
+      # Build application
+      - name: Build application
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      # Security audit (FAILS on HIGH and CRITICAL only)
+      # --omit=dev: only audit production dependencies that ship to users.
+      # Dev/test tooling (vitest, vite, eslint, etc.) is excluded since it never
+      # runs in production. Run `npm audit` locally to see the full picture.
+      - name: Security audit
+        run: npm audit --omit=dev --audit-level=high

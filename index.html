@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Favicons -->
+    <link rel="icon" type="image/png" href="/favicon/favicon-96x96.png" sizes="96x96" />
+    <link rel="shortcut icon" href="/favicon/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>Finzen - Personal Finance Management</title>
+    <meta name="description" content="Financial clarity, beautifully visualized. Comprehensive budgeting and portfolio tracking for mindful money management.">
+
+    <!-- Prevent BFCache to avoid memory accumulation across refreshes -->
+    <meta http-equiv="Cache-Control" content="no-store">
+
+    <!-- Content Security Policy now applied via HTTP headers (see public/_headers) -->
+
+    <!-- Self-hosted fonts (avoids Google Fonts CSP inline style issues) -->
+    <link rel="stylesheet" href="/fonts/fonts.css">
+    
+    <!-- PWA meta tags (for future implementation) -->
+    <meta name="theme-color" content="#0ea5e9" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Finzen" />
+    <link rel="manifest" href="/favicon/site.webmanifest" />
+    
+    <!-- Apply theme immediately before Vue loads to prevent flash -->
+    <script src="/theme.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html> 

@@ -1,0 +1,7 @@
+# Supabase
+.temp/
+.branches/
+.env
+
+# Local development
+*.log

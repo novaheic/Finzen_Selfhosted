@@ -1,0 +1,972 @@
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+
+/* Custom base styles */
+@layer base {
+  :root {
+    /* Light mode colors */
+    --color-surface-primary: 233 233 233;        /* #E9E9E9 - Cards/Sidebar */
+    --color-surface-secondary: 236 236 236;      /* #ECECEC - Page background */
+    --color-surface-tertiary: 222 222 222;       /* #DEDEDE - Hover states */
+
+    --color-content-primary: 0 0 0;              /* #000000 - Primary text */
+    --color-content-secondary: 62 62 62;         /* #3E3E3E - Secondary text */
+    --color-content-muted: 74 74 74;             /* #4A4A4A - Muted text */
+    --color-content-inverse: 255 255 255;        /* #FFFFFF - Inverse text */
+
+    --color-border-primary: 209 209 209;         /* #D1D1D1 - Primary borders */
+    --color-border-secondary: 222 222 222;       /* #DEDEDE - Secondary borders */
+  }
+
+  .dark {
+    /* Dark mode colors */
+    --color-surface-primary: 18 18 18;           /* #121212 - Cards/Sidebar */
+    --color-surface-secondary: 27 27 27;         /* #1B1B1B - Page background */
+    --color-surface-tertiary: 37 37 37;          /* #252525 - Hover states */
+
+    --color-content-primary: 255 255 255;        /* #FFFFFF - Primary text */
+    --color-content-secondary: 224 224 224;      /* #E0E0E0 - Secondary text */
+    --color-content-muted: 203 203 203;          /* #CBCBCB - Muted text */
+    --color-content-inverse: 0 0 0;              /* #000000 - Inverse text */
+
+    --color-border-primary: 55 55 55;            /* #373737 - Primary borders */
+    --color-border-secondary: 45 45 45;          /* #2D2D2D - Secondary borders */
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-surface-secondary text-content-primary font-sans antialiased;
+  }
+
+  /* Custom scrollbar styles */
+  ::-webkit-scrollbar {
+    @apply w-2;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-surface-tertiary;
+    border-radius: 8px 8px 0 0;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-border-primary rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-content-muted;
+  }
+}
+
+/* Custom component styles */
+@layer components {
+  .btn {
+    @apply px-4 py-2 rounded-lg font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2;
+  }
+  
+  .btn-primary {
+    @apply bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500;
+  }
+  
+  .btn-secondary {
+    @apply bg-surface-tertiary text-content-primary hover:bg-border-primary focus:ring-primary-500;
+  }
+
+  /* Sign Out Button - Strong styling */
+  .sign-out-button {
+    transition: all 0.3s ease;
+  }
+
+  /* Light mode: black fill, white text */
+  html:not(.dark) .sign-out-button {
+    background-color: #000000;
+    color: #ffffff;
+    border: 2px solid #000000;
+  }
+
+  html:not(.dark) .sign-out-button:hover:not(:disabled) {
+    background-color: transparent;
+    color: #000000;
+    border: 2px solid #000000;
+  }
+
+  html:not(.dark) .sign-out-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Dark mode: white fill, black text */
+  .dark .sign-out-button {
+    background-color: #ffffff;
+    color: #000000;
+    border: 2px solid #ffffff;
+  }
+
+  .dark .sign-out-button:hover:not(:disabled) {
+    background-color: transparent;
+    color: #ffffff;
+    border: 2px solid #ffffff;
+  }
+
+  .dark .sign-out-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-success {
+    @apply bg-success-600 text-white hover:bg-success-700 focus:ring-success-500;
+  }
+
+  .btn-danger {
+    @apply bg-danger-600 text-white hover:bg-danger-700 focus:ring-danger-500;
+  }
+  
+  .btn-sm {
+    @apply px-3 py-1.5 text-sm;
+  }
+  
+  .btn-lg {
+    @apply px-6 py-3 text-lg;
+  }
+  
+  .input {
+    @apply block w-full rounded-lg border-border-primary bg-surface-primary text-content-primary shadow-sm focus:border-primary-500 focus:ring-primary-500;
+  }
+
+  /* Placeholder styles - explicit CSS to ensure CSP compatibility */
+  /* These rules ensure placeholder styles work in production even with strict CSP */
+  /* Default placeholder styling for all inputs */
+  .input::placeholder,
+  input::placeholder,
+  textarea::placeholder {
+    color: rgba(0, 0, 0, 0.5);
+  }
+
+  .dark .input::placeholder,
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  /* Support for Tailwind placeholder utilities - ensure they work in production */
+  /* Use attribute selector to catch all placeholder color variations */
+  input[class*="placeholder:text-black"]::placeholder,
+  textarea[class*="placeholder:text-black"]::placeholder {
+    color: rgba(0, 0, 0, 0.5) !important;
+  }
+
+  .dark input[class*="placeholder:text-white"]::placeholder,
+  .dark textarea[class*="placeholder:text-white"]::placeholder {
+    color: rgba(255, 255, 255, 0.5) !important;
+  }
+
+  input[class*="placeholder:text-gray-400"]::placeholder,
+  textarea[class*="placeholder:text-gray-400"]::placeholder {
+    color: rgb(156, 163, 175) !important; /* gray-400 */
+  }
+
+  .dark input[class*="placeholder:text-gray-500"]::placeholder,
+  .dark textarea[class*="placeholder:text-gray-500"]::placeholder {
+    color: rgb(107, 114, 128) !important; /* gray-500 */
+  }
+
+  .input-error {
+    @apply border-danger-300 focus:border-danger-500 focus:ring-danger-500;
+  }
+
+  /* Suggested amount styling - for pre-filled/suggested values in transaction forms */
+  /* Explicit CSS to ensure CSP compatibility in production */
+  .suggested-amount {
+    color: rgb(156, 163, 175) !important; /* gray-400 */
+  }
+
+  .dark .suggested-amount {
+    color: rgb(107, 114, 128) !important; /* gray-500 for better contrast in dark mode */
+  }
+
+  .card {
+    @apply bg-surface-secondary rounded-lg;
+    /* Light mode shadows */
+    box-shadow: 
+      0 0 7px 0 rgba(0, 0, 0, 0.13),
+      0 0 2px 0 rgba(0, 0, 0, 0.07);
+  }
+
+  /* Dark mode shadows */
+  .dark .card {
+    box-shadow: 
+      0 0 12px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  .card-header {
+    @apply px-6 py-4 border-b border-border-primary;
+  }
+  
+  .card-body {
+    @apply px-6 py-4;
+  }
+  
+  .table {
+    @apply min-w-full divide-y divide-border-primary;
+  }
+
+  .table-header {
+    @apply bg-surface-tertiary;
+  }
+
+  .table-row {
+    @apply bg-surface-primary hover:bg-surface-tertiary transition-colors;
+  }
+
+  .table-cell {
+    @apply px-6 py-4 whitespace-nowrap text-sm text-content-primary;
+  }
+  
+  .sidebar-item {
+    @apply flex items-center px-4 py-2.5 text-sm font-montserrat font-semibold transition-all;
+    border-radius: 35px;
+    border: none !important;
+    outline: none !important;
+  }
+
+  /* Collapsed sidebar item - circular icon-only buttons */
+  .sidebar-item-collapsed {
+    @apply w-12 h-12 p-0 justify-center;
+    border-radius: 50% !important;
+  }
+
+  /* Smooth transitions for sidebar elements */
+  aside {
+    transition: width 0.3s ease-in-out;
+  }
+
+  aside * {
+    transition: opacity 0.2s ease-in-out;
+  }
+
+  /* Ensure text fades smoothly */
+  .sidebar-item span {
+    transition: opacity 0.15s ease-in-out;
+  }
+  
+  .sidebar-item-active {
+    @apply bg-primary-100 text-primary-700;
+    border: none !important;
+    outline: none !important;
+  }
+  
+  .sidebar-item-inactive {
+    @apply text-content-secondary hover:bg-surface-tertiary hover:text-content-primary;
+    border: none !important;
+    outline: none !important;
+  }
+
+  /* Add Transaction button - subtle style */
+  .add-transaction-btn {
+    @apply flex items-center px-2.5 py-1 font-montserrat font-medium transition-all;
+    margin-top: 24px;
+    width: 62%;
+    font-size: 10px;
+    border-radius: 35px;
+    color: #888;
+    background: transparent;
+    border: 1.5px dashed rgba(0, 0, 0, 0.15) !important;
+    outline: none !important;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .add-transaction-btn span {
+    opacity: 1;
+    transition: opacity 0.15s ease-in 0.15s;
+  }
+
+  .add-transaction-btn svg {
+    @apply w-3 h-3 mr-1.5 flex-shrink-0;
+  }
+
+  .add-transaction-btn:hover {
+    color: #555;
+    background-color: rgba(0, 0, 0, 0.03);
+    border-color: rgba(0, 0, 0, 0.25) !important;
+  }
+
+  .add-transaction-btn:active {
+    background-color: rgba(0, 0, 0, 0.06);
+  }
+
+  .add-transaction-btn-collapsed {
+    @apply w-8 h-8 p-0 justify-center;
+    margin-top: 8px;
+    width: 32px !important;
+    border-radius: 50% !important;
+  }
+
+  .add-transaction-btn-collapsed svg {
+    @apply w-3.5 h-3.5 mr-0;
+  }
+
+  .dark .add-transaction-btn {
+    color: #777;
+    border: 1.5px dashed rgba(255, 255, 255, 0.15) !important;
+  }
+
+  .dark .add-transaction-btn:hover {
+    color: #aaa;
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.25) !important;
+  }
+
+  .dark .add-transaction-btn:active {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Help button - purple style (same layout as bug report) */
+  .help-btn {
+    @apply inline-flex items-center px-2.5 py-1 font-montserrat font-medium transition-all;
+    width: fit-content;
+    min-width: fit-content;
+    font-size: 10px;
+    border-radius: 35px;
+    color: #7c3aed;
+    background: transparent;
+    border: 1.5px dashed rgba(124, 58, 237, 0.4) !important;
+    outline: none !important;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .help-btn span {
+    opacity: 1;
+    transition: opacity 0.15s ease-in 0.15s;
+  }
+
+  .help-btn svg {
+    @apply w-3 h-3 mr-1.5 flex-shrink-0;
+  }
+
+  .help-btn:hover {
+    color: #6d28d9;
+    background-color: rgba(124, 58, 237, 0.08);
+    border-color: rgba(124, 58, 237, 0.6) !important;
+  }
+
+  .help-btn:active {
+    background-color: rgba(124, 58, 237, 0.12);
+  }
+
+  .help-btn-collapsed {
+    @apply w-8 h-8 p-0 justify-center;
+    width: 32px !important;
+    border-radius: 50% !important;
+  }
+
+  .help-btn-collapsed svg {
+    @apply w-3.5 h-3.5 mr-0;
+  }
+
+  .help-btn-external-icon {
+    width: 10px;
+    height: 10px;
+    margin-left: 8px;
+    opacity: 0.85;
+    flex-shrink: 0;
+  }
+
+  .dark .help-btn {
+    color: #a78bfa;
+    border: 1.5px dashed rgba(167, 139, 250, 0.4) !important;
+  }
+
+  .dark .help-btn:hover {
+    color: #8b5cf6;
+    background-color: rgba(167, 139, 250, 0.1);
+    border-color: rgba(167, 139, 250, 0.6) !important;
+  }
+
+  .dark .help-btn:active {
+    background-color: rgba(167, 139, 250, 0.15);
+  }
+
+  /* Bug Report button - orange/red style */
+  .bug-report-btn {
+    @apply flex items-center px-2.5 py-1 font-montserrat font-medium transition-all;
+    width: auto;
+    min-width: fit-content;
+    font-size: 10px;
+    border-radius: 35px;
+    color: #ea580c;
+    background: transparent;
+    border: 1.5px dashed rgba(234, 88, 12, 0.4) !important;
+    outline: none !important;
+    white-space: nowrap;
+  }
+
+  .bug-report-btn span {
+    opacity: 1;
+    transition: opacity 0.15s ease-in 0.15s;
+  }
+
+  .bug-report-btn svg {
+    @apply w-3 h-3 mr-1.5 flex-shrink-0;
+  }
+
+  .bug-report-btn:hover {
+    color: #c2410c;
+    background-color: rgba(234, 88, 12, 0.08);
+    border-color: rgba(234, 88, 12, 0.6) !important;
+  }
+
+  .bug-report-btn:active {
+    background-color: rgba(234, 88, 12, 0.12);
+  }
+
+  .bug-report-btn-collapsed {
+    @apply w-8 h-8 p-0 justify-center;
+    width: 32px !important;
+    border-radius: 50% !important;
+  }
+
+  .bug-report-btn-collapsed svg {
+    @apply w-3.5 h-3.5 mr-0;
+  }
+
+  .dark .bug-report-btn {
+    color: #fb923c;
+    border: 1.5px dashed rgba(251, 146, 60, 0.4) !important;
+  }
+
+  .dark .bug-report-btn:hover {
+    color: #f97316;
+    background-color: rgba(251, 146, 60, 0.1);
+    border-color: rgba(251, 146, 60, 0.6) !important;
+  }
+
+  .dark .bug-report-btn:active {
+    background-color: rgba(251, 146, 60, 0.15);
+  }
+
+  /* Reusable 3D button styles - Light mode only */
+  html:not(.dark) .basic3d-light {
+    background-color: #ECECEC;
+    color: #3E3E3E;
+    box-shadow: 
+      -3px -3px 6px 0 rgba(255, 255, 255, 0.19),
+      -1px -1px 2.5px 0 rgba(255, 255, 255, 0.815),
+      1px 1px 2px 0 rgba(0, 0, 0, 0.16),
+      4px 4px 7px 0 rgba(0, 0, 0, 0.05);
+    transition: box-shadow 0.2s ease, color 0.2s ease;
+    outline: none !important;
+  }
+
+  html:not(.dark) .basic3d-light:focus,
+  html:not(.dark) .basic3d-light:focus-visible {
+    outline: none !important;
+  }
+
+  /* Remove focus outline from select elements */
+  html:not(.dark) select.basic3d-light,
+  html:not(.dark) select.basic3d-light:focus,
+  html:not(.dark) select.basic3d-light:focus-visible,
+  html:not(.dark) select.basic3d-light:active {
+    outline: none !important;
+    border: none !important;
+  }
+
+  html:not(.dark) .basic3d-light:hover:not(.router-link-active):not(.basic3d-light-active):not(.dashboard-control) {
+    background-color: #ECECEC;
+    box-shadow: 
+      -4px -4px 8px 0 rgba(255, 255, 255, 0.25),
+      -1px -1px 3px 0 rgba(255, 255, 255, 0.9),
+      2px 2px 3px 0 rgba(0, 0, 0, 0.2),
+      5px 5px 9px 0 rgba(0, 0, 0, 0.08);
+  }
+
+  /* Sidebar navigation buttons - custom background tweak (does not affect dashboard controls) */
+  html:not(.dark) aside .sidebar-item.basic3d-light {
+    background-color: #E9E9E9;
+  }
+
+  html:not(.dark) aside .sidebar-item.basic3d-light:hover:not(.router-link-active):not(.basic3d-light-active) {
+    background-color: #E9E9E9;
+  }
+
+  html:not(.dark) .basic3d-light.router-link-active,
+  html:not(.dark) .basic3d-light-active {
+    color: #3E3E3E;
+    box-shadow: 
+      inset -2px -2px 4px 0 rgba(255, 255, 255, 0.67),
+      inset 2px 2px 4px 0 rgba(0, 0, 0, 0.23);
+  }
+
+  /* Maintain active state on hover */
+  html:not(.dark) .basic3d-light-active:hover,
+  html:not(.dark) .basic3d-light.router-link-active:hover {
+    box-shadow: 
+      inset -2px -2px 4px 0 rgba(255, 255, 255, 0.67),
+      inset 2px 2px 4px 0 rgba(0, 0, 0, 0.23) !important;
+  }
+
+  .dark .dark\:basic3d-dark {
+    background-color: #1B1B1B;
+    box-shadow: 
+      2px 2px 3px 0 rgba(0, 0, 0, 0.35),
+      -2px -2px 3px 0 rgba(255, 255, 255, 0.03),
+      -1px -1px 0 0 rgba(255, 255, 255, 0.08),
+      1px 1px 0 0 rgba(0, 0, 0, 0.51);
+    transition: box-shadow 0.2s ease, color 0.2s ease;
+    outline: none !important;
+  }
+
+  /* Color for non-dashboard-control elements */
+  .dark .dark\:basic3d-dark:not(.dashboard-control) {
+    color: #E0E0E0;
+  }
+
+  .dark .dark\:basic3d-dark:focus,
+  .dark .dark\:basic3d-dark:focus-visible {
+    outline: none !important;
+  }
+
+  /* Remove focus outline from select elements in dark mode */
+  .dark select.dark\:basic3d-dark,
+  .dark select.dark\:basic3d-dark:focus,
+  .dark select.dark\:basic3d-dark:focus-visible,
+  .dark select.dark\:basic3d-dark:active {
+    outline: none !important;
+    border: none !important;
+  }
+
+  .dark .dark\:basic3d-dark:hover:not(.router-link-active):not(.dark\:basic3d-dark-active):not(.dashboard-control) {
+    background-color: #1B1B1B;
+    box-shadow: 
+      3px 3px 4px 0 rgba(0, 0, 0, 0.45),
+      -3px -3px 3px 0 rgba(255, 255, 255, 0.02),
+      -1px -1px 0 0 rgba(255, 255, 255, 0.06),
+      2px 2px 0 0 rgba(0, 0, 0, 0.6);
+  }
+
+  .dark aside .sidebar-item.dark\:basic3d-dark {
+    background-color: #121212;
+  }
+
+  .dark aside .sidebar-item.dark\:basic3d-dark:hover:not(.router-link-active):not(.dark\:basic3d-dark-active) {
+    background-color: #121212;
+  }
+
+  .dark .dark\:basic3d-dark.router-link-active,
+  .dark .dark\:basic3d-dark-active {
+    color: #E0E0E0;
+    box-shadow: 
+      inset 1px 1px 3px 0 rgba(0, 0, 0, 1),
+      inset -1px -1px 3px 0 rgba(174, 174, 174, 0.25);
+  }
+
+  /* Maintain active state on hover */
+  .dark .dark\:basic3d-dark-active:hover,
+  .dark .dark\:basic3d-dark.router-link-active:hover {
+    box-shadow: 
+      inset 1px 1px 3px 0 rgba(0, 0, 0, 1),
+      inset -1px -1px 3px 0 rgba(174, 174, 174, 0.25) !important;
+  }
+
+  /* Dashboard controls (time-range selector, add account button) - Constant Strong Shadow */
+  /* These elements maintain the same strong shadow in all states (normal, hover, focus, active) */
+  
+  /* Light mode only - don't apply when dark mode is active */
+  html:not(.dark) .dashboard-control.basic3d-light,
+  html:not(.dark) .dashboard-control.basic3d-light:hover,
+  html:not(.dark) .dashboard-control.basic3d-light:focus,
+  html:not(.dark) .dashboard-control.basic3d-light:active,
+  html:not(.dark) .dashboard-control.basic3d-light:focus-visible,
+  html:not(.dark) select.dashboard-control.basic3d-light,
+  html:not(.dark) select.dashboard-control.basic3d-light:hover,
+  html:not(.dark) select.dashboard-control.basic3d-light:focus,
+  html:not(.dark) select.dashboard-control.basic3d-light:active,
+  html:not(.dark) select.dashboard-control.basic3d-light:focus-visible {
+    background-color: #ECECEC;
+    box-shadow: 
+      -4px -4px 6px 0 rgba(255, 255, 255, 0.20),
+      -1px -1px 2px 0 rgba(255, 255, 255, 0.90),
+      1px 1px 3px 0 rgba(0, 0, 0, 0.15),
+      3px 3px 6px 0 rgba(0, 0, 0, 0.06) !important;
+  }
+
+  .dark .dashboard-control.dark\:basic3d-dark,
+  .dark .dashboard-control.dark\:basic3d-dark:hover,
+  .dark .dashboard-control.dark\:basic3d-dark:focus,
+  .dark .dashboard-control.dark\:basic3d-dark:active,
+  .dark .dashboard-control.dark\:basic3d-dark:focus-visible,
+  .dark select.dashboard-control.dark\:basic3d-dark,
+  .dark select.dashboard-control.dark\:basic3d-dark:hover,
+  .dark select.dashboard-control.dark\:basic3d-dark:focus,
+  .dark select.dashboard-control.dark\:basic3d-dark:active,
+  .dark select.dashboard-control.dark\:basic3d-dark:focus-visible {
+    background-color: #1B1B1B;
+    /* Based on sidebar navigation button style - separate for independent customization */
+    box-shadow: 
+      2px 2px 3px 0 rgba(0, 0, 0, 0.35),
+      -2px -2px 2.6px 0 rgba(255, 255, 255, 0.01),
+      -1px -1px 0 0 rgba(255, 255, 255, 0.04),
+      1px 1px 0 0 rgba(0, 0, 0, 0.51) !important;
+  }
+
+  /* Text color opacity for dashboard controls to match previous behavior without affecting shadow opacity */
+  /* Light mode only - gets darker on hover */
+  html:not(.dark) .dashboard-control.basic3d-light,
+  html:not(.dark) select.dashboard-control.basic3d-light {
+    color: rgba(62, 62, 62, 0.6) !important;
+  }
+  
+  html:not(.dark) .dashboard-control.basic3d-light:hover,
+  html:not(.dark) select.dashboard-control.basic3d-light:hover {
+    color: rgba(62, 62, 62, 1) !important;
+  }
+
+  /* Ensure child elements (SVGs, spans) inherit color in light mode */
+  html:not(.dark) .dashboard-control.basic3d-light *,
+  html:not(.dark) select.dashboard-control.basic3d-light * {
+    color: inherit !important;
+  }
+
+  /* Dark mode - opposite behavior: gets lighter on hover */
+  /* Note: dark:basic3d-dark creates a literal class name with colon, must escape it */
+  .dark .dashboard-control.dark\:basic3d-dark,
+  .dark select.dashboard-control.dark\:basic3d-dark {
+    color: rgba(224, 224, 224, 0.6) !important;
+  }
+
+  .dark .dashboard-control.dark\:basic3d-dark:hover,
+  .dark select.dashboard-control.dark\:basic3d-dark:hover {
+    color: rgba(224, 224, 224, 0.9) !important;
+  }
+
+  /* Ensure child elements (SVGs, spans) inherit color in dark mode */
+  .dark .dashboard-control.dark\:basic3d-dark *,
+  .dark select.dashboard-control.dark\:basic3d-dark * {
+    color: inherit !important;
+  }
+
+  /* Settings link styling */
+  .settings-link {
+    color: #9D9D9D;
+    border: none !important;
+    outline: none !important;
+    transition: color 0.2s ease;
+  }
+
+  .settings-link:hover {
+    color: #323232;
+  }
+
+  .dark .settings-link {
+    color: #7E7E7E;
+  }
+
+  .dark .settings-link:hover {
+    color: #f2f2f2;
+  }
+
+  /* Remove borders from all sidebar elements */
+  aside,
+  aside *,
+  aside > *,
+  aside > * > * {
+    border: none !important;
+    outline: none !important;
+  }
+  
+  aside nav *,
+  aside .sidebar-item,
+  aside .sidebar-item * {
+    border: none !important;
+    outline: none !important;
+  }
+
+  /* Remove focus outline from all select elements */
+  select:focus,
+  select:focus-visible,
+  select:active {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  
+  /* Specifically for time-range selectors with basic3d classes */
+  select.basic3d-light:focus,
+  select.basic3d-light:focus-visible,
+  select.basic3d-light:active,
+  .dark select.basic3d-dark:focus,
+  .dark select.basic3d-dark:focus-visible,
+  .dark select.basic3d-dark:active {
+    outline: none !important;
+    box-shadow: 
+      -3px -3px 6px 0 rgba(255, 255, 255, 0.19),
+      -1px -1px 2.5px 0 rgba(255, 255, 255, 0.815),
+      1px 1px 2px 0 rgba(0, 0, 0, 0.16),
+      4px 4px 7px 0 rgba(0, 0, 0, 0.05) !important;
+  }
+  
+
+  /* Profit/Loss color classes */
+  .text-profit {
+    color: #2BCBBA;
+  }
+
+  .text-loss {
+    color: #FC5C65;
+  }
+
+  /* Active state for statistics tab buttons (dashboard-control) */
+  /* Light mode - pressed/inset effect - must include all pseudo-states to override dashboard-control */
+  html:not(.dark) .statistics-tab-active.basic3d-light.dashboard-control,
+  html:not(.dark) .statistics-tab-active.basic3d-light.dashboard-control:hover,
+  html:not(.dark) .statistics-tab-active.basic3d-light.dashboard-control:focus,
+  html:not(.dark) .statistics-tab-active.basic3d-light.dashboard-control:active,
+  html:not(.dark) .statistics-tab-active.basic3d-light.dashboard-control:focus-visible {
+    box-shadow:
+      inset -2px -2px 4px 0 rgba(255, 255, 255, 0.67),
+      inset 2px 2px 4px 0 rgba(0, 0, 0, 0.23) !important;
+    color: rgba(62, 62, 62, 1) !important;
+  }
+
+  /* Dark mode - pressed/inset effect - must include all pseudo-states to override dashboard-control */
+  .dark .statistics-tab-active.dark\:basic3d-dark.dashboard-control,
+  .dark .statistics-tab-active.dark\:basic3d-dark.dashboard-control:hover,
+  .dark .statistics-tab-active.dark\:basic3d-dark.dashboard-control:focus,
+  .dark .statistics-tab-active.dark\:basic3d-dark.dashboard-control:active,
+  .dark .statistics-tab-active.dark\:basic3d-dark.dashboard-control:focus-visible {
+    box-shadow:
+      inset 1px 1px 3px 0 rgba(0, 0, 0, 1),
+      inset -1px -1px 3px 0 rgba(174, 174, 174, 0.25) !important;
+    color: rgba(224, 224, 224, 0.9) !important;
+  }
+
+  /* ============================================
+     Browser-style 3D Tab Navigation (subnav)
+     Used for sub-navigation within Statistics tabs
+     ============================================ */
+
+  /* Container for subnav tabs - flush with card below */
+  .subnav-tabs {
+    @apply flex items-end;
+    margin-bottom: 0; /* No gap - tabs sit directly on card */
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Base tab styling - both active and inactive */
+  .subnav-tab {
+    @apply px-4 py-2 text-xs font-semibold font-montserrat cursor-pointer transition-all;
+    border-radius: 8px 8px 0 0; /* Rounded top corners only */
+    border: none;
+    outline: none;
+    position: relative;
+  }
+
+  /* Light mode - Inactive tab */
+  html:not(.dark) .subnav-tab {
+    background-color: #E0E0E0;
+    color: rgba(62, 62, 62, 0.6);
+    box-shadow:
+      0 0 7px 0 rgba(0, 0, 0, 0.1),
+      0 -2px 4px 0 rgba(0, 0, 0, 0.06);
+  }
+
+  html:not(.dark) .subnav-tab:hover:not(.subnav-tab-active) {
+    color: rgba(62, 62, 62, 0.85);
+    background-color: #E4E4E4;
+  }
+
+  /* Light mode - Active tab (connected to card) */
+  html:not(.dark) .subnav-tab.subnav-tab-active {
+    background-color: #ECECEC; /* Same as card bg-surface-secondary */
+    color: rgba(62, 62, 62, 1);
+    z-index: 3;
+    /* Match card shadow exactly */
+    box-shadow:
+      0 0 7px 0 rgba(0, 0, 0, 0.13),
+      0 0 2px 0 rgba(0, 0, 0, 0.07);
+  }
+
+  /* Mask the bottom shadow so it doesn't show on the card */
+  html:not(.dark) .subnav-tab.subnav-tab-active::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 0;
+    right: 0;
+    height: 12px;
+    background-color: #ECECEC;
+    z-index: 4;
+  }
+
+  /* Dark mode - Inactive tab */
+  .dark .subnav-tab {
+    background-color: #151515;
+    color: rgba(224, 224, 224, 0.5);
+    box-shadow:
+      0 0 8px 0 rgba(0, 0, 0, 0.3),
+      0 -2px 4px 0 rgba(0, 0, 0, 0.2);
+  }
+
+  .dark .subnav-tab:hover:not(.subnav-tab-active) {
+    color: rgba(224, 224, 224, 0.75);
+    background-color: #181818;
+  }
+
+  /* Dark mode - Active tab (connected to card) */
+  .dark .subnav-tab.subnav-tab-active {
+    background-color: #1B1B1B; /* Same as card bg-surface-secondary in dark */
+    color: rgba(224, 224, 224, 0.95);
+    z-index: 3;
+    /* Match card shadow exactly */
+    box-shadow: 0 0 12px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  /* Mask the bottom shadow so it doesn't show on the card */
+  .dark .subnav-tab.subnav-tab-active::after {
+    content: '';
+    position: absolute;
+    bottom: -12px;
+    left: 0;
+    right: 0;
+    height: 16px;
+    background-color: #1B1B1B;
+    z-index: 4;
+  }
+
+  /* Card modifier when used with subnav tabs - removes top-left radius */
+  .card.card-with-tabs {
+    border-top-left-radius: 0;
+  }
+
+  /* ============================================
+     Pill Selector Component
+     Used for time-range and grouping selectors in statistics charts
+     ============================================ */
+
+  /* Container - wraps all options in a single pill-shaped background */
+  .pill-selector-group {
+    @apply inline-flex items-center p-1 rounded-lg;
+    background-color: #F4F4F4;
+    box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.04);
+  }
+
+  .dark .pill-selector-group {
+    background-color: #141414;
+    box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.55);
+  }
+
+  /* Individual option button */
+  .pill-selector-option {
+    @apply px-3 py-1 font-montserrat font-bold cursor-pointer transition-all rounded-md;
+    font-size: 11px;
+    background-color: transparent;
+    color: #8A8A8A;
+    border: none;
+    outline: none;
+  }
+
+  .pill-selector-option:hover {
+    color: #5D5D5D;
+  }
+
+  .dark .pill-selector-option {
+    color: #ABABAB;
+  }
+
+  .dark .pill-selector-option:hover {
+    color: #D0D0D0;
+  }
+
+  /* Active option - has its own background and shadow */
+  .pill-selector-option.pill-selector-active {
+    background-color: #FFFFFF;
+    color: #5D5D5D;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.10);
+  }
+
+  .pill-selector-option.pill-selector-active:hover {
+    color: #5D5D5D;
+  }
+
+  .dark .pill-selector-option.pill-selector-active {
+    background-color: #0A0A0A;
+    color: #D0D0D0;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.40);
+  }
+
+  .dark .pill-selector-option.pill-selector-active:hover {
+    color: #D0D0D0;
+  }
+}
+
+/* Animation utilities */
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.2s ease-in-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.3s ease-out;
+  }
+
+  .animate-slide-down {
+    animation: slideDown 0.3s ease-out;
+  }
+
+  .tracking-logo {
+    letter-spacing: 0.01em;
+  }
+
+  /* Hide scrollbar while maintaining scroll functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;  /* Chrome, Safari, Opera */
+  }
+
+  /* Prevent accidental text selection on interactive charts and graphs (mobile touch) */
+  canvas,
+  svg {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    touch-action: pan-x pan-y;
+  }
+
+  .overview-rt-chart,
+  .portfolio-performance-chart,
+  .portfolio-realtime-chart,
+  .portfolio-composition-chart {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    touch-action: pan-x pan-y;
+  }
+}
+
+/* Loading states */
+.loading-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgb(var(--color-surface-tertiary)) 25%,
+    rgb(var(--color-border-primary)) 50%,
+    rgb(var(--color-surface-tertiary)) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+} 

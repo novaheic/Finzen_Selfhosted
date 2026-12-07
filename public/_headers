@@ -1,0 +1,32 @@
+# Cloudflare Pages Headers Configuration
+# These headers are applied to all responses automatically
+# Docs: https://developers.cloudflare.com/pages/configuration/headers/
+
+# Apply to all routes
+/*
+  # Prevent BFCache to avoid memory accumulation across page refreshes
+  # This tells the browser not to cache the page for back/forward navigation
+  Cache-Control: no-store
+
+  # Content Security Policy (CSP)
+  # Migrated from index.html <meta> tag for better security
+  # CSP via HTTP header applies before HTML parsing, providing stronger protection
+  # Add your backend HTTPS and WSS origins to connect-src if using a separate origin.
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';
+
+  # Prevent clickjacking attacks (redundant with CSP frame-ancestors but defense in depth)
+  X-Frame-Options: DENY
+
+  # Prevent MIME type sniffing (forces browser to respect declared Content-Type)
+  X-Content-Type-Options: nosniff
+
+  # Enable browser XSS protection (legacy header, CSP is primary defense)
+  X-XSS-Protection: 1; mode=block
+
+  # Control what information is sent in Referer header
+  # strict-origin-when-cross-origin = full URL for same-origin, origin only for cross-origin
+  Referrer-Policy: strict-origin-when-cross-origin
+
+  # Permissions Policy (formerly Feature Policy)
+  # Disables unnecessary browser features to reduce attack surface
+  Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), gyroscope=()

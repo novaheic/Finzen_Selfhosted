@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirm Your Signup - Finzen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .body-bg { background-color: #0a0a0a !important; }
+      .outer-table-bg { background-color: #0a0a0a !important; }
+      .card-bg { background-color: #FFFFFF !important; }
+      .card-shadow { box-shadow: 0px 8px 32px rgba(0,0,0,0.4), 0px 2px 8px rgba(0,0,0,0.2) !important; }
+      .text-primary { color: #000000 !important; }
+      .text-secondary { color: #2D2D2D !important; }
+      .text-tertiary { color: #4A4A4A !important; }
+      .text-footer { color: #666666 !important; }
+      .border-color { border-color: #E5E5E5 !important; }
+      .button-bg { background-color: #000000 !important; }
+      .button-text { color: #FFFFFF !important; }
+    }
+  </style>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #F5F5F5; line-height: 1.6;">
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" class="outer-table-bg" style="background-color: #F5F5F5; padding: 40px 20px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" class="card-bg card-shadow" style="max-width: 600px; background-color: #1a1a1a; border-radius: 15px; box-shadow: 0px 8px 32px rgba(0,0,0,0.1), 0px 2px 8px rgba(0,0,0,0.05); overflow: hidden;">
+          <!-- Header with Logo -->
+          <tr>
+            <td align="center" style="padding: 40px 40px 10px 40px;">
+            </td>
+          </tr>
+          <!-- Finzen Brand Text -->
+          <tr>
+            <td align="center" style="padding: 0 40px 20px 40px;">
+              <h1 class="text-primary" style="margin: 0; font-size: 28px; font-weight: 800; color: #FFFFFF; font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0.01em;">Finzen</h1>
+            </td>
+          </tr>
+          
+          <!-- Title -->
+          <tr>
+            <td align="center" style="padding: 0 40px 10px 40px;">
+              <h2 class="text-primary" style="margin: 0; font-size: 24px; font-weight: 600; color: #FFFFFF; font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">Confirm Your Signup</h2>
+            </td>
+          </tr>
+          
+          <!-- Content -->
+          <tr>
+            <td style="padding: 20px 40px 30px 40px;">
+              <p class="text-secondary" style="margin: 0 0 20px 0; font-size: 16px; color: #E5E5E5; font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6;">
+                Welcome to Finzen! We're excited to have you on board. To complete your registration and start managing your finances, please confirm your email address by clicking the button below.
+              </p>
+              
+              <!-- CTA Button -->
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
+                <tr>
+                  <td align="center" style="padding: 20px 0;">
+                    <a href="{{ .ConfirmationURL }}" class="button-bg button-text" style="display: inline-block; padding: 12px 32px; background-color: #FFFFFF; color: #000000; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; transition: opacity 0.3s;">Confirm Your Email</a>
+                  </td>
+                </tr>
+              </table>
+              
+              <!-- Alternative Link -->
+              <p class="text-tertiary" style="margin: 20px 0 0 0; font-size: 14px; color: #B0B0B0; font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6;">
+                If the button doesn't work, copy and paste this link into your browser:
+              </p>
+              <p style="margin: 10px 0 0 0; font-size: 12px; color: #60a5fa; word-break: break-all; font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+                <a href="{{ .ConfirmationURL }}" style="color: #60a5fa; text-decoration: underline;">{{ .ConfirmationURL }}</a>
+              </p>
+            </td>
+          </tr>
+          
+          <!-- Footer -->
+          <tr>
+            <td class="border-color" style="padding: 30px 40px 40px 40px; border-top: 1px solid #333333;">
+              <p class="text-tertiary" style="margin: 0; font-size: 12px; color: #B0B0B0; font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; line-height: 1.6;">
+                This confirmation link will expire in 24 hours. If you didn't create an account with Finzen, you can safely ignore this email.
+              </p>
+            </td>
+          </tr>
+        </table>
+        
+        <!-- Footer Text -->
+        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="max-width: 600px; margin-top: 20px;">
+          <tr>
+            <td align="center" style="padding: 0 20px;">
+              <p class="text-footer" style="margin: 0; font-size: 12px; color: #999999; font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+                © 2025 Finzen. All rights reserved.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+
