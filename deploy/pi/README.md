@@ -123,15 +123,16 @@ sudo docker compose --profile browser up -d --build --wait --wait-timeout 180 &&
 sudo sh enable-price-jobs.sh
 ```
 
-The first timer fetches live prices once a minute, rolls up completed buckets, then prunes old minute, 10-minute, and hourly rows using Finzen's retention windows. The second runs a 72-hour backfill on setup, after boot, and hourly. Scheduled collection uses a local secret sent as an HTTP header. The Pi records provider observation timestamps and skips copies of an existing quote for the same minute. Historical stock, crypto, metals, and FX gaps are refilled as providers allow. The browser and its SSH tunnel can stay closed while these jobs run.
+The first timer fetches live prices once a minute, rolls up completed buckets, then prunes old minute, 10-minute, and hourly rows using Finzen's retention windows. The second runs a 72-hour backfill on setup, after boot, and hourly. The third checks the past 90 completed days for missing daily prices, about 15 minutes after the timers start and every day at 05:30 UTC. The daily timer also catches up after a missed scheduled run. The manual daily-only command supports up to 366 days. Scheduled collection uses a local secret sent as an HTTP header. The Pi records provider observation timestamps and skips copies of an existing quote for the same minute. Historical stock, crypto, metals, and FX gaps are refilled as providers allow. The browser and its SSH tunnel can stay closed while these jobs run.
 
 To check the jobs after a minute or two, run from the same directory:
 
 ```sh
 collect=$(systemd-escape --path --template=finzen-price-collect@.service "$PWD")
 backfill=$(systemd-escape --path --template=finzen-price-backfill@.service "$PWD")
-sudo journalctl -u "$collect" -u "$backfill" -n 40 --no-pager
+daily=$(systemd-escape --path --template=finzen-price-daily@.service "$PWD")
+sudo journalctl -u "$collect" -u "$backfill" -u "$daily" -n 40 --no-pager
 systemctl list-timers 'finzen-price-*'
 ```
 
-Disable both timers with `sudo systemctl disable --now "${collect%.service}.timer" "${backfill%.service}.timer"`. They otherwise come back automatically when the Pi reboots.
+Disable the timers with `sudo systemctl disable --now "${collect%.service}.timer" "${backfill%.service}.timer" "${daily%.service}.timer"`. They otherwise come back automatically when the Pi reboots.
