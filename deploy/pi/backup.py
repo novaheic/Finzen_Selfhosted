@@ -151,6 +151,16 @@ def verify(snapshot, identity, compose_file=None):
         db = [*compose, *DB]
         try:
             run(*compose, 'up', '-d', '--wait', '--wait-timeout', '180', 'db')
+            # Supabase's pg_net event trigger creates this cluster role on first use.
+            # During pg_restore the trigger is installed after the extension and its grants.
+            run(*db, 'psql', '-X', '-U', DB_ROLE, '-w', '-d', 'template1', '-v', 'ON_ERROR_STOP=1',
+                '-c', '''DO $$
+                BEGIN
+                    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'supabase_functions_admin') THEN
+                        CREATE ROLE supabase_functions_admin NOINHERIT CREATEROLE LOGIN NOREPLICATION;
+                    END IF;
+                END
+                $$;''')
             # Some Supabase extensions, including pg_cron, require the original database name.
             run(*db, 'dropdb', '-U', DB_ROLE, '-w', '--maintenance-db=template1', '--force', 'postgres')
             with subprocess.Popen(['age', '-d', '-i', identity, snapshot / 'postgres.dump.age'],
