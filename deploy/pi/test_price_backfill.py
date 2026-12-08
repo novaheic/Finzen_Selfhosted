@@ -19,6 +19,16 @@ class PriceBackfillTest(unittest.TestCase):
         self.assertIn('GC%3DF', request.call_args.args[0])
         self.assertEqual(bars, [backfill.Bar(60, 101, 'USD', 'yahoo-futures-backfill')])
 
+    def test_forex_uses_the_yahoo_pair_and_checks_quote_currency(self):
+        data = {'chart': {'result': [{'meta': {'currency': 'EUR'}, 'timestamp': [60],
+                                     'indicators': {'quote': [{'close': [0.85]}]}}]}}
+        with patch.object(backfill, 'read_json', return_value=data) as request:
+            bars = backfill.yahoo_bars(backfill.Asset('forex', 'USDEUR'), 60, 120, '1m')
+            self.assertIn('USDEUR%3DX?', request.call_args.args[0])
+            with self.assertRaisesRegex(ValueError, 'quote currency'):
+                backfill.yahoo_bars(backfill.Asset('forex', 'EURUSD'), 60, 120, '1m')
+        self.assertEqual(bars, [backfill.Bar(60, 0.85, 'EUR', 'yahoo-fx-backfill')])
+
     def test_duplicates_do_not_inflate_rollup_sample_count(self):
         bars = [backfill.Bar(60, 100, 'USD', 'test'), backfill.Bar(61, 110, 'USD', 'test'),
                 backfill.Bar(120, 130, 'USD', 'test')]

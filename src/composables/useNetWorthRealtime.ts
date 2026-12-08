@@ -833,7 +833,7 @@ export const useNetWorthRealtime = () => {
             const useFx = curr !== primaryCurr
             const fxMinPts = useFx ? await getFxMinuteSeries(curr, primaryCurr, fromIsoSeries, toIso) : null
             const fxHourlyPts = useFx ? await getFxHourlySeries(curr, primaryCurr, fromIsoSeries, toIso) : null
-            const fxDayPts = useFx ? await getFxDailySeries(curr, primaryCurr, fromIsoSeries, toIso) : null
+            const fxDayPts = useFx ? await getFxDailySeries(curr, primaryCurr, addDays(new Date(fromIsoSeries), -3).toISOString(), toIso) : null
             const fxMinTimes = fxMinPts ? Array.from(fxMinPts.keys()).sort((a, b) => a - b) : []
             const fxHourlyTimes = fxHourlyPts ? Array.from(fxHourlyPts.keys()).sort((a, b) => a - b) : []
             const fxDayTimes = fxDayPts ? Array.from(fxDayPts.keys()).sort((a, b) => a - b) : []
@@ -1925,8 +1925,10 @@ export const useNetWorthRealtime = () => {
             // Build FX per asset (coalesced/cached under the hood)
             const useFx = curr !== primaryCurr
                 const fxMinPts = useFx ? await getFxMinuteSeries(curr, primaryCurr, fromIsoSeries, toIso) : null
-                const fxDayPts = useFx ? await getFxDailySeries(curr, primaryCurr, fromIsoSeries, toIso) : null
+            const fxHourPts = useFx ? await getFxHourlySeries(curr, primaryCurr, fromIsoSeries, toIso) : null
+            const fxDayPts = useFx ? await getFxDailySeries(curr, primaryCurr, addDays(new Date(fromIsoSeries), -3).toISOString(), toIso) : null
             const fxMinTimes = fxMinPts ? Array.from(fxMinPts.keys()).sort((a, b) => a - b) : []
+            const fxHourTimes = fxHourPts ? Array.from(fxHourPts.keys()).sort((a, b) => a - b) : []
             const fxDayTimes = fxDayPts ? Array.from(fxDayPts.keys()).sort((a, b) => a - b) : []
             const tolMin = stepAdj === '1m' ? TIME.FOUR_MINUTES : TIME.SIX_MINUTES
             const tolDay = TIME.FORTY_EIGHT_HOURS
@@ -1944,6 +1946,11 @@ export const useNetWorthRealtime = () => {
                     const v = fxMinPts!.get(nearest)
                     if (typeof v === 'number' && v > 0) fNum = v
                   }
+                }
+                if (!(fNum > 0) && fxHourTimes.length > 0) {
+                  const nearestHour = findNearestFxTime(fxHourTimes, rt, TIME.TWO_HOURS)
+                  const hourlyRate = nearestHour !== null ? fxHourPts?.get(nearestHour) : undefined
+                  if (typeof hourlyRate === 'number' && hourlyRate > 0) fNum = hourlyRate
                 }
                 // Fallback to nearest daily FX within wide tolerance
                 if (!(fNum > 0) && fxDayTimes.length > 0) {

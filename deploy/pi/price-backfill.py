@@ -82,6 +82,9 @@ def make_bar(timestamp, price, currency, source, start, end):
 def yahoo_bars(asset, start, end, interval):
     provider_symbol = METAL_FUTURES[asset.symbol] if asset.kind == 'commodity' else asset.symbol
     source = 'yahoo-futures-backfill' if asset.kind == 'commodity' else 'yahoo-backfill'
+    if asset.kind == 'forex':
+        provider_symbol = f'{asset.symbol}=X'
+        source = 'yahoo-fx-backfill'
     if interval == '1d':
         source += '-daily-close'
     query = urlencode({'period1': start, 'period2': end, 'interval': interval, 'includePrePost': 'false'})
@@ -93,6 +96,8 @@ def yahoo_bars(asset, start, end, interval):
     currency = series.get('meta', {}).get('currency')
     if asset.kind == 'commodity' and currency != 'USD':
         raise ValueError('Yahoo metals fallback did not return a USD quote')
+    if asset.kind == 'forex' and currency != asset.symbol[3:]:
+        raise ValueError('Yahoo FX series did not return the requested quote currency')
     quotes = series.get('indicators', {}).get('quote') or [{}]
     return valid_bars(zip(series.get('timestamp') or [], quotes[0].get('close') or []), currency, source, start, end)
 
@@ -227,6 +232,20 @@ def tracked_assets():
                    CASE WHEN t.category = 'commodities' THEN a.currency_code ELSE a.asset_symbol END AS symbol
             FROM public.accounts a JOIN public.account_types t ON t.id = a.account_type_id
             WHERE a.is_active AND t.category IN ('stocks', 'crypto', 'commodities')
+            UNION
+            SELECT 'forex', pair FROM (
+                SELECT upper(primary_currency) AS code FROM public.users
+                UNION
+                SELECT upper(a.currency_code) FROM public.accounts a
+                JOIN public.account_types t ON t.id = a.account_type_id
+                WHERE a.is_active AND t.category IN ('stocks', 'forex')
+                UNION
+                SELECT upper(p.value->>'currency') FROM public.accounts a
+                JOIN public.account_types t ON t.id = a.account_type_id
+                JOIN public.price_cache p ON p.key = 'stock:' || a.asset_symbol
+                WHERE a.is_active AND t.category = 'stocks'
+            ) AS currencies CROSS JOIN LATERAL (VALUES ('USD' || code), (code || 'USD')) AS pairs(pair)
+            WHERE code <> 'USD' AND code ~ '^[A-Z]{3}$'
         ) AS assets;
     ''')
     return [Asset(row['kind'], row['symbol']) for row in json.loads(result) if row['symbol']]
@@ -310,8 +329,8 @@ def main():
         try:
             assets = list(dict.fromkeys(Asset(*asset.split(':', 1)) for asset in args.asset))
         except TypeError:
-            parser.error('--asset must be stock:SYMBOL, crypto:COINGECKO_ID, or commodity:METAL_CODE')
-        if any(a.kind not in ('stock', 'crypto', 'commodity') or not SYMBOL.fullmatch(a.symbol) for a in assets):
+            parser.error('--asset must be stock:SYMBOL, crypto:COINGECKO_ID, commodity:METAL_CODE, or forex:PAIR')
+        if any(a.kind not in ('stock', 'crypto', 'commodity', 'forex') or not SYMBOL.fullmatch(a.symbol) for a in assets):
             parser.error('invalid --asset type or symbol')
     else:
         assets = sorted(set(tracked_assets()), key=lambda asset: (asset.kind, asset.symbol))
@@ -322,7 +341,9 @@ def main():
     failed = False
     for asset in assets:
         print(f'{asset.kind}:{asset.symbol}', flush=True)
-        if not SYMBOL.fullmatch(asset.symbol) or (asset.kind == 'commodity' and asset.symbol not in METAL_FUTURES):
+        if (not SYMBOL.fullmatch(asset.symbol)
+                or (asset.kind == 'commodity' and asset.symbol not in METAL_FUTURES)
+                or (asset.kind == 'forex' and not re.fullmatch(r'[A-Z]{6}', asset.symbol))):
             print('  Unsupported symbol. No history written.', flush=True)
             failed = True
             continue

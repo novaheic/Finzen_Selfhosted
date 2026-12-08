@@ -60,7 +60,7 @@ ssh -N -L 3000:127.0.0.1:3000 your-user@finzen-pi.local
 
 Replace `your-user` and, if necessary, the hostname. Open [http://localhost:3000](http://localhost:3000) in that computer's browser and sign in with `trial@example.com`. Localhost lets the browser use the Web Crypto API that Finzen needs to encrypt account and transaction fields. The Pi binds the browser port to its loopback interface, so you won't find the website by opening the Pi's LAN IP directly.
 
-Try creating an on-budget account and adding a dummy transaction. Reload the page and check that both records are readable. The trial uses password sign-in, the core REST routes, and the encryption and live-price functions. Realtime, scheduled collection, account-management actions, backups, and access through `home.finzen.org` are still separate milestones.
+Try creating an on-budget account and adding a dummy transaction. Reload the page and check that both records are readable. The trial uses password sign-in, the core REST routes, and the encryption and live-price functions. Realtime, account-management actions, backups, and access through `home.finzen.org` are still separate milestones. Enable Pi price automation below to collect and repair history even when the browser is closed.
 
 If the page or a service fails, check logs on the Pi. Keep `.env`, passwords, and access tokens out of anything you share.
 
@@ -92,7 +92,7 @@ sudo python3 price-backfill.py --start 2026-12-07T14:30:00Z --end 2026-12-07T16:
 
 The first apply should insert recoverable rows in an empty test database. Repeating it should report zero new rows for the same provider observations. With `--asset` omitted the script discovers active stock, ETF, crypto, and commodity accounts in your local database. Use public symbols when sharing test logs.
 
-Yahoo supplies stock and ETF bars and the same metals futures symbols as the live fallback. Rows recovered from metals futures carry a `yahoo-futures-backfill` source label. Yahoo daily closes fill missing daily buckets when minute data did not yield a daily summary. DefiLlama supplies recent crypto minutes and 10-minute observations for the longer window. The report shows observed counts. Closed markets and sparse provider history may leave empty buckets. Earlier minute rows are deliberately left out once they pass the 62-minute retention window, while recoverable 10-minute, hourly, or daily summaries can still be filled. This version does not reconstruct FX history or partial existing summaries.
+Yahoo supplies stock and ETF bars and the same metals futures symbols as the live fallback. Rows recovered from metals futures carry a `yahoo-futures-backfill` source label. Yahoo daily closes fill missing daily buckets when minute data did not yield a daily summary. DefiLlama supplies recent crypto minutes and 10-minute observations for the longer window. The report shows observed counts. Closed markets and sparse provider history may leave empty buckets. Earlier minute rows are deliberately left out once they pass the 62-minute retention window, while recoverable 10-minute, hourly, or daily summaries can still be filled. The default run also discovers currencies used by active stock and forex accounts and by user display settings, then recovers Yahoo FX history to and from USD. Existing partial summaries remain intact.
 
 ### Recover daily prices for a longer gap
 
@@ -113,22 +113,25 @@ sudo docker compose --profile browser ps -a
 uptime -s
 ```
 
-### Opt in to hourly recovery
+### Enable automatic prices on the Pi
 
-After the manual tests pass, run these commands from `deploy/pi` to install the timer. It looks back 72 hours on startup and each hour, writing only missing buckets. It uses your local accounts. It does not enable the separate live Price Hub schedule.
-
-```sh
-sudo install -m 0644 finzen-price-backfill@.service finzen-price-backfill@.timer /etc/systemd/system/
-sudo systemctl daemon-reload
-timer=$(systemd-escape --path --template=finzen-price-backfill@.timer "$PWD")
-sudo systemctl enable --now "$timer"
-systemctl list-timers "$timer"
-```
-
-To inspect the last run or disable the timer, from the same directory run:
+From `deploy/pi`, update the local credentials, rebuild the browser services, and enable the timers once. The existing credentials, users, and database volumes are preserved.
 
 ```sh
-timer=$(systemd-escape --path --template=finzen-price-backfill@.timer "$PWD")
-sudo journalctl -u "${timer%.timer}.service" -n 50 --no-pager
-sudo systemctl disable --now "$timer"
+python3 setup.py &&
+sudo docker compose --profile browser up -d --build --wait --wait-timeout 180 &&
+sudo sh enable-price-jobs.sh
 ```
+
+The first timer fetches live prices once a minute, rolls up completed buckets, then prunes old minute, 10-minute, and hourly rows using Finzen's retention windows. The second runs a 72-hour backfill on setup, after boot, and hourly. Scheduled collection uses a local secret sent as an HTTP header. The Pi records provider observation timestamps and skips copies of an existing quote for the same minute. Historical stock, crypto, metals, and FX gaps are refilled as providers allow. The browser and its SSH tunnel can stay closed while these jobs run.
+
+To check the jobs after a minute or two, run from the same directory:
+
+```sh
+collect=$(systemd-escape --path --template=finzen-price-collect@.service "$PWD")
+backfill=$(systemd-escape --path --template=finzen-price-backfill@.service "$PWD")
+sudo journalctl -u "$collect" -u "$backfill" -n 40 --no-pager
+systemctl list-timers 'finzen-price-*'
+```
+
+Disable both timers with `sudo systemctl disable --now "${collect%.service}.timer" "${backfill%.service}.timer"`. They otherwise come back automatically when the Pi reboots.

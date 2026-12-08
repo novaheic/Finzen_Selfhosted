@@ -1,0 +1,10 @@
+[Unit]
+Description=Collect Finzen market prices once per minute
+
+[Timer]
+OnCalendar=*-*-* *:*:15
+AccuracySec=1s
+OnBootSec=45s
+
+[Install]
+WantedBy=timers.target

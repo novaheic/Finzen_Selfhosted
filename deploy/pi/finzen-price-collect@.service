@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect and roll up Finzen live prices
+Wants=network-online.target
+Requires=docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%f
+ExecStart=/usr/bin/python3 %f/price-collect.py
+TimeoutStartSec=55s

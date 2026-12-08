@@ -6,6 +6,7 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
 const CRON_SECRET = Deno.env.get("PRICE_HUB_CRON_SECRET");
+const USE_PROVIDER_TIMESTAMPS = Deno.env.get("PRICE_HUB_PROVIDER_TIMESTAMPS") === "true";
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") || "*";
 
 // Service role client for cron operations (bypasses RLS)
@@ -69,13 +70,31 @@ async function getCache(keys) {
   return map;
 }
 async function upsertCache(key, value) {
-  await supabaseServiceRole.from("price_cache").upsert({
+  const { error } = await supabaseServiceRole.from("price_cache").upsert({
     key,
     value,
     updated_at: new Date().toISOString()
   });
+  if (error) throw error;
 }
 async function upsertMinuteHistory(params) {
+  if (USE_PROVIDER_TIMESTAMPS) {
+    const observed = typeof params.sourceTimestamp === "number"
+      ? params.sourceTimestamp * 1000 : Date.parse(params.sourceTimestamp || "");
+    const now = nowMs();
+    if (!Number.isFinite(observed) || observed < now - 62 * 60_000 || observed > now) return;
+    const { error } = await supabaseServiceRole.from("price_history_minute").upsert({
+      asset_type: params.asset_type,
+      symbol: params.symbol,
+      bucket: minuteBucket(new Date(observed)),
+      avg: params.price,
+      samples: 1,
+      currency: params.currency,
+      source: params.source
+    }, { onConflict: "asset_type,symbol,bucket", ignoreDuplicates: true });
+    if (error) throw error;
+    return;
+  }
   const bucketIso = minuteBucket();
   // Read existing row to compute new avg + samples
   const { data: existing, error: readErr } = await supabaseServiceRole.from("price_history_minute").select("avg,samples").eq("asset_type", params.asset_type).eq("symbol", params.symbol).eq("bucket", bucketIso).maybeSingle();
@@ -95,7 +114,8 @@ async function upsertMinuteHistory(params) {
     currency: params.currency,
     source: params.source
   };
-  await supabaseServiceRole.from("price_history_minute").upsert(row);
+  const { error } = await supabaseServiceRole.from("price_history_minute").upsert(row);
+  if (error) throw error;
 }
 async function fetchDefiLlamaJson(label, url, count, errors) {
   try {
@@ -160,7 +180,8 @@ async function fetchStockQuotesBulk(symbols) {
   for (let idx = 0; idx < chunks.length; idx++) {
     const chunk = chunks[idx];
     try {
-      const url = `${YF_BASE}/v8/finance/spark?symbols=${encodeURIComponent(chunk.join(","))}&range=1d&interval=1d`;
+      const interval = USE_PROVIDER_TIMESTAMPS ? "1m" : "1d";
+      const url = `${YF_BASE}/v8/finance/spark?symbols=${encodeURIComponent(chunk.join(","))}&range=1d&interval=${interval}`;
       const res = await fetch(url, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -184,7 +205,8 @@ async function fetchStockQuotesBulk(symbols) {
           const latestPrice = sparkData.close[sparkData.close.length - 1];
           if (latestPrice) {
             batched[symbol] = {
-              price: latestPrice
+              price: latestPrice,
+              timestamp: sparkData.timestamp?.[sparkData.close.length - 1]
               // Note: currency will be added from cache or fetched separately for new symbols
             };
           }
@@ -228,7 +250,8 @@ async function fetchStockQuote(symbol) {
   if (!price) return null;
   return {
     price,
-    currency
+    currency,
+    timestamp: meta?.regularMarketTime
   };
 }
 async function fetchGoldApiPrice(symbol) {
@@ -250,7 +273,8 @@ async function fetchGoldApiPrice(symbol) {
       return {
         pricePerOz: price,
         currency: "USD",
-        source: "gold-api"
+        source: "gold-api",
+        timestamp: data.updatedAt
       };
     } catch (err) {
       console.error(`[METAL] gold-api ${symbol} attempt ${attempt}:`, err?.message || err);
@@ -267,7 +291,8 @@ async function fetchYahooMetalPrice(symbol) {
     return {
       pricePerOz: quote.price,
       currency: "USD",
-      source: "yahoo"
+      source: "yahoo",
+      timestamp: quote.timestamp
     };
   } catch (err) {
     console.error(`[METAL] yahoo ${symbol}:`, err?.message || err);
@@ -285,10 +310,10 @@ async function fetchMetalPrice(symbol) {
   return null;
 }
 async function fetchForexPairs(pairs) {
-  if (pairs.length === 0) return {};
+  if (pairs.length === 0) return { rates: {}, timestamp: null };
   // Use a USD base sheet and compute crosses
   const res = await fetch(`${FX_BASE}/USD`);
-  if (!res.ok) return {};
+  if (!res.ok) return { rates: {}, timestamp: null };
   const data = await res.json();
   const rates = data?.rates || {};
   const out = {};
@@ -313,7 +338,7 @@ async function fetchForexPairs(pairs) {
   Object.keys(out).forEach((k)=>{
     if (typeof out[k] !== "number") delete out[k];
   });
-  return out;
+  return { rates: out, timestamp: data?.time_last_updated };
 }
 async function collectTrackedAssets() {
   // Read all active accounts and aggregate symbols by category
@@ -365,6 +390,7 @@ async function collectPrimaryCurrencyPairs() {
   }
 }
 serve(async (req)=>{
+  let isCronRequest = false;
   try {
     // Handle CORS preflight
     if (req.method === "OPTIONS") {
@@ -373,16 +399,14 @@ serve(async (req)=>{
       });
     }
 
-    // Authentication: require either user JWT or cron secret (via query param)
+    // Accept the cron secret in a header. Retain the query parameter for existing jobs.
     const url = new URL(req.url);
-    const secretParam = url.searchParams.get('secret');
+    const suppliedSecret = req.headers.get('x-cron-secret') || url.searchParams.get('secret');
     const authHeader = req.headers.get('authorization');
 
     let isAuthenticated = false;
-    let isCronRequest = false;
 
-    // Check if this is a valid cron request (via query parameter)
-    if (secretParam && CRON_SECRET && secretParam === CRON_SECRET) {
+    if (suppliedSecret && CRON_SECRET && suppliedSecret === CRON_SECRET) {
       isAuthenticated = true;
       isCronRequest = true;
     }
@@ -512,7 +536,8 @@ serve(async (req)=>{
               symbol: id,
               price: v.price,
               currency: v.currency,
-              source: "defillama"
+              source: "defillama",
+              sourceTimestamp: v.timestamp
             });
           }));
         } catch (err) {
@@ -572,7 +597,8 @@ serve(async (req)=>{
             symbol: symbol,
             price: quote.price,
             currency: currency,
-            source: "yahoo"
+            source: "yahoo",
+            sourceTimestamp: quote.timestamp
           });
         }));
       })());
@@ -598,7 +624,8 @@ serve(async (req)=>{
               symbol: m,
               price: metal.pricePerOz,
               currency: metal.currency,
-              source: metal.source
+              source: metal.source,
+              sourceTimestamp: metal.timestamp
             });
           } catch (err) {
             console.error(`[METAL] ${m} update failed:`, err?.message || err);
@@ -610,10 +637,10 @@ serve(async (req)=>{
     // Forex (single base-sheet, then upserts) - run upserts concurrently
     if (staleForex.length > 0) {
       fetchTasks.push((async ()=>{
-        const fx = await fetchForexPairs(staleForex);
-        const pairs = Object.keys(fx);
+        const { rates, timestamp } = await fetchForexPairs(staleForex);
+        const pairs = Object.keys(rates);
         await Promise.all(pairs.map(async (pair)=>{
-          const rate = fx[pair];
+          const rate = rates[pair];
           await upsertCache(makeKey("forex", pair), {
             price: rate,
             currency: pair.slice(3).toUpperCase(),
@@ -624,7 +651,8 @@ serve(async (req)=>{
             symbol: pair,
             price: rate,
             currency: pair.slice(3).toUpperCase(),
-            source: "exchangerate-api"
+            source: "exchangerate-api",
+            sourceTimestamp: timestamp
           });
         }));
       })());
@@ -695,7 +723,7 @@ serve(async (req)=>{
         "content-type": "application/json",
         ...corsHeaders
       },
-      status: 200
+      status: isCronRequest ? 502 : 200
     });
   }
 });
