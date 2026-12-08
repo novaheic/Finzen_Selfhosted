@@ -1,0 +1,12 @@
+[Unit]
+Description=Save an encrypted Finzen database backup to USB
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%f
+ExecStart=/usr/bin/python3 %f/backup.py save
+UMask=0077
+PrivateMounts=yes
+TimeoutStartSec=45min
