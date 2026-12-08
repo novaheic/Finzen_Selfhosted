@@ -94,6 +94,25 @@ The first apply should insert recoverable rows in an empty test database. Repeat
 
 Yahoo supplies stock and ETF bars and the same metals futures symbols as the live fallback. Rows recovered from metals futures carry a `yahoo-futures-backfill` source label. Yahoo daily closes fill missing daily buckets when minute data did not yield a daily summary. DefiLlama supplies recent crypto minutes and 10-minute observations for the longer window. The report shows observed counts. Closed markets and sparse provider history may leave empty buckets. Earlier minute rows are deliberately left out once they pass the 62-minute retention window, while recoverable 10-minute, hourly, or daily summaries can still be filled. This version does not reconstruct FX history or partial existing summaries.
 
+### Recover daily prices for a longer gap
+
+Use `--daily-only --days 90` to preview the last 90 completed UTC days. This mode supports up to 366 days per run. It records Yahoo daily closes for stocks, ETFs, and metals futures, and an observed daily price from DefiLlama for crypto. It preserves any existing daily bucket. Exchange closures and absent provider observations remain gaps.
+
+```sh
+sudo python3 price-backfill.py --daily-only --days 90 \
+  --asset stock:AAPL --asset stock:SPY --asset crypto:bitcoin --asset commodity:XAU
+```
+
+Add `--apply` on the dummy-data trial when the preview looks right. The dashboard's 24H net-worth chart uses 10-minute history. Use the intraday replay above to fill an overnight gap for the assets actually held in the local accounts. Daily-only recovery is for longer chart ranges and creates no intraday rows.
+
+If the browser cannot reach Finzen after an overnight pause, run these from `deploy/pi` on the Pi before restarting services. A working `healthz` response confirms that the local web container is reachable. If that works and the browser on your computer still cannot connect, reopen the SSH tunnel.
+
+```sh
+curl -fsS --max-time 5 http://127.0.0.1:3000/healthz
+sudo docker compose --profile browser ps -a
+uptime -s
+```
+
 ### Opt in to hourly recovery
 
 After the manual tests pass, run these commands from `deploy/pi` to install the timer. It looks back 72 hours on startup and each hour, writing only missing buckets. It uses your local accounts. It does not enable the separate live Price Hub schedule.

@@ -45,6 +45,30 @@ class PriceBackfillTest(unittest.TestCase):
         self.assertEqual(rows['daily'], {backfill.DAY: (90, 1, 'USD', 'yahoo-backfill-daily-close')})
         self.assertTrue(all(not rows[name] for name in ('minute', '10min', 'hourly')))
 
+    def test_daily_only_uses_one_crypto_observation_per_day(self):
+        start = backfill.DAY
+        bars = [backfill.Bar(start + 60, 10, 'USD', 'defillama-backfill-1d'),
+                backfill.Bar(start + 120, 11, 'USD', 'defillama-backfill-1d'),
+                backfill.Bar(3 * backfill.DAY + 60, 30, 'USD', 'defillama-backfill-1d')]
+        asset = backfill.Asset('crypto', 'bitcoin')
+        with patch.object(backfill, 'crypto_bars', return_value=(bars, 0)) as fetch:
+            rows, errors = backfill.daily_candidates(asset, start, 4 * backfill.DAY)
+        fetch.assert_called_once_with(asset, start, 4 * backfill.DAY, backfill.DAY)
+        self.assertEqual(errors, 0)
+        self.assertEqual(rows['daily'], {start: (11, 1, 'USD', 'defillama-backfill-1d'),
+                                         3 * backfill.DAY: (30, 1, 'USD', 'defillama-backfill-1d')})
+        self.assertTrue(all(not rows[name] for name in ('minute', '10min', 'hourly')))
+
+    def test_daily_only_uses_provider_closes_for_metals(self):
+        asset = backfill.Asset('commodity', 'XAU')
+        start = backfill.DAY
+        bars = [backfill.Bar(start + 60, 100, 'USD', 'yahoo-futures-backfill-daily-close')]
+        with patch.object(backfill, 'yahoo_bars', return_value=bars) as fetch:
+            rows, errors = backfill.daily_candidates(asset, start, 2 * backfill.DAY)
+        fetch.assert_called_once_with(asset, start, 2 * backfill.DAY, '1d')
+        self.assertEqual(errors, 0)
+        self.assertEqual(rows['daily'], {start: (100, 1, 'USD', 'yahoo-futures-backfill-daily-close')})
+
     def test_preview_uses_a_read_and_apply_preserves_existing_rows(self):
         asset = backfill.Asset('stock', 'SPY')
         rows = {name: {} for name in backfill.TIMEFRAMES}

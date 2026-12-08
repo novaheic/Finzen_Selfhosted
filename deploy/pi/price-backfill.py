@@ -105,7 +105,7 @@ def valid_bars(prices, currency, source, start, end):
 def crypto_bars(asset, start, end, interval):
     bars = []
     failures = 0
-    label = '1m' if interval == MINUTE else '10m'
+    label = {MINUTE: '1m', 10 * MINUTE: '10m', DAY: '1d'}[interval]
     key = f'coingecko:{asset.symbol}'
     for chunk_start in range(start, end, interval * 90):
         chunk_end = min(chunk_start + interval * 90, end)
@@ -193,6 +193,26 @@ def candidates(asset, start, end, now):
     return rows, failures
 
 
+def daily_candidates(asset, start, end):
+    if asset.kind == 'crypto':
+        bars, failures = crypto_bars(asset, start, end, DAY)
+        failures += not bars
+    else:
+        failures = 0
+        try:
+            bars = yahoo_bars(asset, start, end, '1d')
+        except (OSError, ValueError, KeyError) as error:
+            print(f'  Yahoo daily closes unavailable: {error}', flush=True)
+            bars, failures = [], 1
+    rows = {name: {} for name in TIMEFRAMES}
+    rows['daily'] = aggregate(bars, DAY, DAY, start, end, None)
+    observed = len(rows['daily'])
+    days = (end - start) // DAY
+    context = 'Market closures can leave days without quotes.' if asset.kind != 'crypto' else 'Empty days remain gaps.'
+    print(f'  Provider returned observations for {observed}/{days} calendar days. {context}', flush=True)
+    return rows, failures
+
+
 def psql(sql):
     command = ['docker', 'compose', 'exec', '-T', 'db', 'sh', '-c',
                'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -X -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -Atq']
@@ -257,7 +277,10 @@ def parse_time(value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--hours', type=int, default=72, help='lookback in hours when --start is omitted, default 72')
+    duration = parser.add_mutually_exclusive_group()
+    duration.add_argument('--hours', type=int, help='intraday lookback when --start is omitted, default 72')
+    duration.add_argument('--days', type=int, help='daily-only lookback when --start is omitted, default 90')
+    parser.add_argument('--daily-only', action='store_true', help='recover daily prices only, up to 366 days')
     parser.add_argument('--start', type=parse_time, help='inclusive start of a specific range')
     parser.add_argument('--end', type=parse_time, help='exclusive end, default five minutes ago')
     parser.add_argument('--asset', metavar='TYPE:SYMBOL', action='append', help='override detection of active accounts; repeatable')
@@ -265,11 +288,24 @@ def main():
     args = parser.parse_args()
 
     now = int(time.time())
-    latest = floor_to(now - 5 * MINUTE, MINUTE)
-    end = args.end if args.end is not None else latest
-    start = args.start if args.start is not None else end - args.hours * HOUR
-    if not (0 < end - start <= 7 * DAY) or end > latest:
-        parser.error('choose a window up to seven days long ending at least five minutes ago')
+    if args.daily_only:
+        if args.hours is not None:
+            parser.error('use --days with --daily-only')
+        latest = floor_to(now, DAY)
+        end = args.end if args.end is not None else latest
+        days = args.days if args.days is not None else 90
+        start = args.start if args.start is not None else end - days * DAY
+        if start % DAY or end % DAY or not (0 < end - start <= 366 * DAY) or end > latest:
+            parser.error('choose up to 366 completed days using UTC midnight as both boundaries')
+    else:
+        if args.days is not None:
+            parser.error('--days requires --daily-only')
+        latest = floor_to(now - 5 * MINUTE, MINUTE)
+        end = args.end if args.end is not None else latest
+        hours = args.hours if args.hours is not None else 72
+        start = args.start if args.start is not None else end - hours * HOUR
+        if not (0 < end - start <= 7 * DAY) or end > latest:
+            parser.error('choose a window up to seven days long ending at least five minutes ago')
     if args.asset:
         try:
             assets = list(dict.fromkeys(Asset(*asset.split(':', 1)) for asset in args.asset))
@@ -290,7 +326,8 @@ def main():
             print('  Unsupported symbol. No history written.', flush=True)
             failed = True
             continue
-        rows, failures = candidates(asset, start, end, now)
+        rows, failures = (daily_candidates(asset, start, end) if args.daily_only
+                          else candidates(asset, start, end, now))
         counts = write_history(asset, rows, args.apply)
         for name, added in counts.items():
             print(f'  {name}: {len(rows[name])} candidates, {added} {"inserted" if args.apply else "new"}', flush=True)
