@@ -58,6 +58,7 @@ def main():
         ('POSTGRES_PASSWORD', token_hex(24)),
         ('JWT_SECRET', token_hex(32)),
         ('ENCRYPTION_MASTER_SECRET', token_hex(32)),
+        ('PRICE_HUB_CRON_SECRET', token_hex(32)),
     ):
         if key not in settings:
             additions[key] = default

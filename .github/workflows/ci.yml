@@ -37,6 +37,9 @@ jobs:
         env:
           NODE_ENV: production
 
+      - name: Price backfill tests
+        run: python3 -m unittest discover -s deploy/pi -p test_price_backfill.py
+
       # Security audit (FAILS on HIGH and CRITICAL only)
       # --omit=dev: only audit production dependencies that ship to users.
       # Dev/test tooling (vitest, vite, eslint, etc.) is excluded since it never

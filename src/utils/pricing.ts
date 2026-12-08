@@ -8,7 +8,7 @@ import { usePriceDataStore } from '@/stores/priceData'
 // Global price repository: cached loaders with two-sided range merging and coalescing for 1m/10m/1h/1d series
 // Key = `${assetType}|${symbol}` scoped by resolution
 export type Row = { bucket: string; avg: number; currency?: string }
-export type CacheEntry = { fromIso: string; toIso: string; rows: Row[] }
+export type CacheEntry = { fromIso: string; toIso: string; rows: Row[]; refreshedAt?: number }
 
 // Helper to get store instance (call at runtime, not module level)
 const getStore = () => usePriceDataStore()
@@ -323,7 +323,8 @@ export const priceRepository = {
     for (const s of symbols) {
       const key = `${assetType}|${s}`
       const entry = cache.get(key)
-      if (entry && entry.fromIso <= fromIso && entry.toIso >= toIso) {
+      if (entry && Date.now() - (entry.refreshedAt || 0) < 5 * 60_000
+          && entry.fromIso <= fromIso && entry.toIso >= toIso) {
         store.touchCacheKey(resolution, key)
         result.set(s, entry.rows.filter((r: Row) => r.bucket >= fromIso && r.bucket <= toIso))
       } else {
@@ -356,11 +357,12 @@ export const priceRepository = {
         const arr = grouped.get(s) || []
         const prev = cache.get(key)
         if (!prev) {
-          setCacheWithPersistence('price_history_10min', cache, key, assetType, s, { fromIso, toIso, rows: arr.slice() })
+          setCacheWithPersistence('price_history_10min', cache, key, assetType, s, { fromIso, toIso, rows: arr.slice(), refreshedAt: Date.now() })
         } else {
           setCacheWithPersistence('price_history_10min', cache, key, assetType, s, { 
             fromIso: prev.fromIso <= fromIso ? prev.fromIso : fromIso, 
-            toIso, 
+            toIso,
+            refreshedAt: Date.now(),
             rows: [...prev.rows.filter((r: Row) => r.bucket < fromIso), ...arr, ...prev.rows.filter((r: Row) => r.bucket > toIso)] 
           })
         }
@@ -837,7 +839,7 @@ export const getFxMinuteSeries = async (
       let store = fxMinuteStore.get(pairKey)
 
       // TTL check: if store entry is stale, delete it and fetch fresh
-      if (store && isFxStoreStale(store)) {
+      if (store && (isFxStoreStale(store) || store.map.size === 0)) {
         fxMinuteStore.delete(pairKey)
         store = undefined
       }
@@ -991,7 +993,7 @@ export const getFxHourlySeries = async (
         let store = fxHourlyStore.get(pairKey)
 
         // TTL check: if store entry is stale, delete it and fetch fresh
-        if (store && isFxStoreStale(store)) {
+        if (store && (isFxStoreStale(store) || store.map.size === 0)) {
           fxHourlyStore.delete(pairKey)
           store = undefined
         }
@@ -1136,7 +1138,7 @@ export const getFxDailySeries = async (
       let store = fxDailyStore.get(pairKey)
 
       // TTL check: if store entry is stale, delete it and fetch fresh
-      if (store && isFxStoreStale(store)) {
+      if (store && (isFxStoreStale(store) || store.map.size === 0)) {
         fxDailyStore.delete(pairKey)
         store = undefined
       }

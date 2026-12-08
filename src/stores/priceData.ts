@@ -1,11 +1,9 @@
 import { defineStore } from 'pinia'
 import { priceCacheDB, type CachedEntry, type CachedFxSeries, isCacheEntryValid, isFxSeriesValid } from '@/utils/indexedDB'
-import { populateFxCachesFromStore } from '@/utils/pricing'
+import { populateFxCachesFromStore, type CacheEntry, type Row } from '@/utils/pricing'
 import { CACHE_TTL, TIME } from '@/constants'
 
 // Type definitions
-type Row = { bucket: string; avg: number; currency?: string }
-type CacheEntry = { fromIso: string; toIso: string; rows: Row[] }
 type PriceTable = 'price_history_minute' | 'price_history_10min' | 'price_history_hourly' | 'price_history_daily'
 type ResolutionKey = 'minute' | '10min' | 'hourly' | 'daily'
 

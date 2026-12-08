@@ -1,0 +1,11 @@
+[Unit]
+Description=Recover missing market prices for the Finzen Pi deployment
+Wants=network-online.target
+Requires=docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%f
+ExecStart=/usr/bin/python3 %f/price-backfill.py --apply
+TimeoutStartSec=15min

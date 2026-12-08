@@ -8,7 +8,7 @@ Deno.serve(async (request) => {
 
   const env = [...commonEnv]
   if (name === 'encryption') env.push('ENCRYPTION_MASTER_SECRET')
-  if (name === 'price-hub') env.push('SUPABASE_SERVICE_ROLE_KEY')
+  if (name === 'price-hub') env.push('SUPABASE_SERVICE_ROLE_KEY', 'PRICE_HUB_CRON_SECRET', 'PRICE_HUB_PROVIDER_TIMESTAMPS')
   const envVars = env.map((key) => [key, Deno.env.get(key) ?? ''])
 
   // Each listed function validates the caller before handling the request.
