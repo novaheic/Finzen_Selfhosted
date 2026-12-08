@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Finzen price history for recoverable gaps
+
+[Timer]
+OnCalendar=hourly
+OnBootSec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

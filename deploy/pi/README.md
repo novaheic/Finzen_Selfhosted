@@ -68,3 +68,48 @@ If the page or a service fails, check logs on the Pi. Keep `.env`, passwords, an
 sudo docker compose --profile browser ps
 sudo docker compose --profile browser logs --tail 35 web functions
 ```
+
+## Test price backfill on the Pi
+
+The backfill runs on the Pi and queries historical quotes directly. The default preview reads the local database and reports new rows. `--apply` fills missing rows. It preserves any price bucket already in the database, including summaries that contain only part of an outage window. It does not write transactions, account balances, or the live price cache.
+
+From `deploy/pi` with the trial database running, start with public symbols. Use a recent regular trading session if you want to exercise stock and ETF history in the short test.
+
+```sh
+sudo python3 price-backfill.py --hours 2 \
+  --asset stock:AAPL --asset stock:SPY --asset crypto:bitcoin --asset commodity:XAU
+sudo python3 price-backfill.py --hours 48 \
+  --asset stock:AAPL --asset stock:SPY --asset crypto:bitcoin --asset commodity:XAU
+```
+
+Both commands print the exact UTC window. To test repeatability, use the same timestamps in three commands. Replace the example timestamps with a recent window from your preview. The end is exclusive and must be at least five minutes ago.
+
+```sh
+sudo python3 price-backfill.py --start 2026-12-07T14:30:00Z --end 2026-12-07T16:30:00Z --asset stock:AAPL
+sudo python3 price-backfill.py --start 2026-12-07T14:30:00Z --end 2026-12-07T16:30:00Z --asset stock:AAPL --apply
+sudo python3 price-backfill.py --start 2026-12-07T14:30:00Z --end 2026-12-07T16:30:00Z --asset stock:AAPL --apply
+```
+
+The first apply should insert recoverable rows in an empty test database. Repeating it should report zero new rows for the same provider observations. With `--asset` omitted the script discovers active stock, ETF, crypto, and commodity accounts in your local database. Use public symbols when sharing test logs.
+
+Yahoo supplies stock and ETF bars and the same metals futures symbols as the live fallback. Rows recovered from metals futures carry a `yahoo-futures-backfill` source label. Yahoo daily closes fill missing daily buckets when minute data did not yield a daily summary. DefiLlama supplies recent crypto minutes and 10-minute observations for the longer window. The report shows observed counts. Closed markets and sparse provider history may leave empty buckets. Earlier minute rows are deliberately left out once they pass the 62-minute retention window, while recoverable 10-minute, hourly, or daily summaries can still be filled. This version does not reconstruct FX history or partial existing summaries.
+
+### Opt in to hourly recovery
+
+After the manual tests pass, run these commands from `deploy/pi` to install the timer. It looks back 72 hours on startup and each hour, writing only missing buckets. It uses your local accounts. It does not enable the separate live Price Hub schedule.
+
+```sh
+sudo install -m 0644 finzen-price-backfill@.service finzen-price-backfill@.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+timer=$(systemd-escape --path --template=finzen-price-backfill@.timer "$PWD")
+sudo systemctl enable --now "$timer"
+systemctl list-timers "$timer"
+```
+
+To inspect the last run or disable the timer, from the same directory run:
+
+```sh
+timer=$(systemd-escape --path --template=finzen-price-backfill@.timer "$PWD")
+sudo journalctl -u "${timer%.timer}.service" -n 50 --no-pager
+sudo systemctl disable --now "$timer"
+```
