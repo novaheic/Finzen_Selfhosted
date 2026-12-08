@@ -136,3 +136,53 @@ systemctl list-timers 'finzen-price-*'
 ```
 
 Disable the timers with `sudo systemctl disable --now "${collect%.service}.timer" "${backfill%.service}.timer" "${daily%.service}.timer"`. They otherwise come back automatically when the Pi reboots.
+
+## Enable nightly encrypted USB backups
+
+These backups cover the local PostgreSQL database, including Auth and the price tables, and the Pi deployment's `.env` file. The settings file contains the keys Finzen needs to read encrypted data. The replacement database uses the same Supabase Postgres image and its built-in roles. No services need to stop for a backup. The backup job mounts the selected USB partition for the run, then unmounts it. It keeps seven completed snapshots and rotates only after a new copy is saved.
+
+On the Pi, from `deploy/pi`:
+
+```sh
+lsblk -o NAME,SIZE,TRAN,FSTYPE,UUID,MOUNTPOINTS
+sudo apt install -y age
+age-keygen -o ~/finzen-backup-key.txt
+```
+
+Find the **UUID** on the FAT (`vfat`) partition under your USB drive. If you already created the key file, reuse it. Copy the private key to a secure location away from the Pi and the USB stick. For example, from a separate desktop terminal, replace `PI_ADDRESS` with your Pi's address:
+
+```sh
+scp admin@PI_ADDRESS:finzen-backup-key.txt .
+```
+
+Store that file in your password manager or another private recovery location. Anyone with the key and a backup can read the contents. The scheduled job uses only the public recipient derived from the key.
+
+Replace `USB_UUID` below with the UUID you found. The installer performs the first backup immediately, then schedules one daily at 03:15 in the Pi's local time zone. Leave the USB connected. The installer uses your existing FAT partition and requires no formatting or changes to `/etc/fstab`. If the USB is absent or the destination fills, the job reports a failure and keeps the previous snapshots. FAT limits each backup file to less than 4 GiB.
+
+```sh
+sudo sh enable-backups.sh USB_UUID ~/finzen-backup-key.txt
+```
+
+Test the newest copy before relying on it:
+
+```sh
+sudo python3 backup.py verify ~/finzen-backup-key.txt
+```
+
+The check verifies the USB files, restores the database archive into a temporary Docker project with no networking, and reports table counts for users, accounts, transactions, and 10-minute prices. The check removes the temporary project and its volume when finished. Keep the separately stored recovery key and use it to test a restore after major changes. A nightly copy can lose up to a day of changes if the main card fails between successful runs.
+
+To check the last result or start an extra backup:
+
+```sh
+unit=$(systemd-escape --path --template=finzen-backup@.service "$PWD")
+sudo journalctl -u "$unit" -n 25 --no-pager
+sudo systemctl start "$unit"
+```
+
+The USB contains `finzen-backups/`, with one folder per snapshot. Each folder includes the encrypted database and settings, a checksum file, and the source Git revision and database image. To keep an off-site copy, copy a completed snapshot folder to your storage provider and keep the recovery key separate. Cloud syncing is optional and is configured separately.
+
+To test a copy retrieved from another location, use the matching Git revision and database image. Pass the entire downloaded snapshot folder to the same restore check:
+
+```sh
+sudo python3 backup.py verify ~/finzen-backup-key.txt --snapshot /path/to/snapshot-folder
+```
